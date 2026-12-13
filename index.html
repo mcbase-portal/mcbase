@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCBASE — Игровой портал модов</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+body { background: #12161f; color: #e6edf3; line-height: 1.5; }
+header { background: #191f2c; padding: 14px 5%; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; border-bottom: 3px solid #00b894; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; color: #fff; cursor: default; user-select: none; }
+.logo span { color: #00b894; }
+.header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn-add { padding: 8px 14px; border-radius: 6px; background: #00b894; color: #0f1419; border: none; font-weight: 700; cursor: pointer; font-size: 13px; }
+.btn-auth { padding: 8px 14px; border-radius: 6px; background: #283142; color: #fff; border: 1px solid #3a465e; font-weight: 600; cursor: pointer; font-size: 13px; }
+.btn-admin { padding: 8px 14px; border-radius: 6px; background: #e17055; color: #fff; border: none; font-weight: 700; cursor: pointer; font-size: 13px; }
+.btn-sys { padding: 4px 8px; border-radius: 4px; background: transparent; color: #4b5563; border: 1px solid #283142; font-family: monospace; font-size: 11px; cursor: pointer; }
+.btn-del { padding: 6px 12px; border-radius: 5px; background: #d63031; color: #fff; border: none; font-weight: 700; cursor: pointer; font-size: 12px; }
+.user-badge { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #00b894; font-weight: 700; padding: 5px 10px; background: #10141d; border-radius: 6px; border: 1px solid #283142; cursor: pointer; }
+.mini-ava { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #283142; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.verified-mark { color: #00cec9; font-weight: 900; margin-left: 3px; }
+.games-bar { background: #151a24; padding: 10px 5%; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #283142; }
+.game-chip { padding: 7px 14px; border-radius: 6px; background: #191f2c; border: 1px solid #283142; color: #b2bec3; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.game-chip.active, .game-chip:hover { background: #00b894; color: #0f1419; border-color: #00b894; }
+.filter-wrapper { background: #191f2c; margin: 16px 5% 15px; padding: 14px; border-radius: 8px; border: 1px solid #283142; display: flex; flex-direction: column; gap: 10px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.search-box, select, input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea { padding: 9px 12px; border-radius: 6px; border: 1px solid #283142; background: #10141d; color: #fff; font-size: 14px; outline: none; }
+.search-box { flex: 1; min-width: 180px; }
+.topics-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; border-top: 1px solid #283142; }
+.topic-tag { padding: 5px 10px; border-radius: 5px; background: #10141d; border: 1px solid #283142; color: #b2bec3; font-size: 12px; cursor: pointer; font-weight: 600; }
+.topic-tag.active, .topic-tag:hover { background: #00b894; color: #0f1419; border-color: #00b894; }
+.container { display: flex; gap: 20px; padding: 5px 5% 50px; align-items: flex-start; }
+.main-feed { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.sidebar { width: 275px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 850px) { .container { flex-direction: column; } .sidebar { width: 100%; } }
+.side-box { background: #191f2c; border: 1px solid #283142; border-radius: 8px; padding: 14px; }
+.side-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; border-bottom: 1px solid #283142; padding-bottom: 6px; }
+.ad-card { display: flex; flex-direction: column; gap: 8px; }
+.ad-img { width: 100%; max-height: 170px; object-fit: cover; border-radius: 6px; cursor: pointer; }
+.ad-btn { display: block; text-align: center; padding: 8px; background: #0984e3; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 700; font-size: 13px; }
+.post-card { background: #191f2c; border: 1px solid #283142; border-radius: 8px; overflow: hidden; }
+.post-top { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.post-title { font-size: 19px; font-weight: 700; cursor: pointer; }
+.author-link { font-size: 12px; color: #8b949e; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
+.author-link:hover { color: #00b894; }
+.badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+.b-game { background: #e17055; color: #fff; }
+.b-ver { background: #00b894; color: #0f1419; }
+.b-load { background: #0984e3; color: #fff; }
+.b-topic { background: #6c5ce7; color: #fff; }
+.post-img { width: 100%; max-height: 300px; object-fit: cover; display: block; cursor: pointer; }
+.post-placeholder { height: 140px; background: #16222a; display: flex; align-items: center; justify-content: center; font-size: 40px; cursor: pointer; }
+.post-body { padding: 14px 18px; }
+.post-desc { font-size: 14px; color: #b2bec3; margin-bottom: 12px; }
+.card-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.stats-bar { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #8b949e; }
+.btn-like { padding: 6px 12px; border-radius: 6px; background: #10141d; border: 1px solid #283142; color: #e6edf3; cursor: pointer; font-weight: 700; font-size: 13px; }
+.btn-like.liked { border-color: #ff7675; color: #ff7675; }
+.btn-open { padding: 8px 16px; background: #00b894; color: #0f1419; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<style>
+.detail-view { background: #191f2c; border: 1px solid #283142; border-radius: 8px; padding: 20px; display: none; flex-direction: column; gap: 18px; }
+.btn-back { align-self: flex-start; padding: 7px 14px; background: #2d3436; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+.detail-section h3 { font-size: 16px; color: #00b894; margin-bottom: 10px; border-bottom: 1px solid #283142; padding-bottom: 5px; }
+.install-box { background: #10141d; border-left: 3px solid #00b894; padding: 12px 16px; border-radius: 6px; font-size: 14px; white-space: pre-line; color: #dfe6e9; }
+.shield-badge { background: rgba(0, 184, 148, 0.12); border: 1px solid #00b894; color: #00b894; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.screens-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.screens-grid img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
+.ver-table { width: 100%; border-collapse: collapse; background: #10141d; border-radius: 6px; overflow: hidden; }
+.ver-table th { background: #151a24; color: #8b949e; font-size: 12px; text-align: left; padding: 9px 12px; border-bottom: 1px solid #283142; }
+.ver-table td { padding: 10px 12px; border-bottom: 1px solid #283142; font-size: 13px; }
+.btn-dl-sm { padding: 6px 12px; background: #00b894; color: #0f1419; text-decoration: none; border-radius: 5px; font-weight: 700; font-size: 12px; display: inline-block; }
+.comment-item { background: #10141d; border: 1px solid #283142; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; }
+.comment-author { font-size: 12px; font-weight: 700; color: #00b894; margin-bottom: 4px; cursor: pointer; }
+.comment-text { font-size: 14px; color: #dfe6e9; }
+.comment-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.guest-notice { background: #10141d; border: 1px dashed #3a465e; padding: 12px; border-radius: 6px; font-size: 13px; color: #8b949e; text-align: center; }
+.empty-state { background: #191f2c; border: 1px dashed #283142; border-radius: 8px; padding: 35px; text-align: center; color: #8b949e; }
+.profile-header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: #10141d; padding: 16px; border-radius: 8px; border: 1px solid #283142; }
+.big-ava { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #283142; display: flex; align-items: center; justify-content: center; font-size: 32px; border: 2px solid #00b894; }
+.ava-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.ava-preset-btn { width: 38px; height: 38px; border-radius: 50%; background: #191f2c; border: 1px solid #3a465e; font-size: 18px; cursor: pointer; }
+.owner-note-box { background: rgba(241, 196, 15, 0.1); border: 1px solid #f1c40f; border-radius: 8px; padding: 12px 15px; }
+.admin-profile-panel { background: rgba(225, 112, 85, 0.1); border: 1px solid #e17055; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.preview-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+.preview-thumb { position: relative; width: 64px; height: 48px; }
+.preview-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.preview-del { position: absolute; top: -4px; right: -4px; background: #d63031; color: #fff; border: none; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; cursor: pointer; }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.88); justify-content: center; align-items: center; z-index: 100; padding: 15px; overflow-y: auto; }
+.modal-content { background: #191f2c; border: 1px solid #283142; border-radius: 10px; padding: 20px; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 9px; max-height: 92vh; overflow-y: auto; }
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.auth-tab { flex: 1; padding: 8px; background: #10141d; border: 1px solid #283142; color: #8b949e; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 12px; text-align: center; }
+.auth-tab.active { background: #00b894; color: #0f1419; border-color: #00b894; }
+.captcha-box { background: #10141d; border: 1px solid #3a465e; border-radius: 6px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+.captcha-left { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; color: #e6edf3; }
+.captcha-check { width: 24px; height: 24px; border: 2px solid #636e72; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #00b894; background: #191f2c; }
+.ban-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ban-field { display: flex; flex-direction: column; font-size: 11px; color: #8b949e; }
+.ban-field input { width: 100%; padding: 6px; margin-top: 3px; }
+.log-card { background: #10141d; border: 1px solid #283142; border-radius: 6px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+.modal-btns { display: flex; gap: 10px; margin-top: 6px; }
+.btn-save { flex: 1; padding: 10px; background: #00b894; color: #0f1419; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+.btn-close { padding: 10px 14px; background: #2d3436; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+.review-item { background: #10141d; border: 1px solid #283142; border-radius: 6px; padding: 8px 10px; margin-top: 8px; font-size: 12px; }
+footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px solid #283142; color: #636e72; font-size: 13px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+</style>
+<body>
+<header>
+    <div class="logo" onclick="showFeed()">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+            <polygon points="16,2 30,9 30,23 16,30 2,23 2,9" fill="#00b894" fill-opacity="0.2" stroke="#00b894" stroke-width="2"/>
+            <polygon points="16,2 30,9 16,16 2,9" fill="#00b894"/>
+            <polygon points="16,16 30,9 30,23 16,30" fill="#00896f"/>
+        </svg>
+        <div>MC<span>BASE</span></div>
+    </div>
+    <div class="header-actions" id="headerActions"></div>
+</header>
+<div class="games-bar" id="gamesBar">
+    <button class="game-chip active" onclick="setGame('all', this)">🎮 Все игры</button>
+    <button class="game-chip" onclick="setGame('Minecraft Java', this)">🟩 Minecraft Java</button>
+    <button class="game-chip" onclick="setGame('Minecraft Bedrock', this)">📱 Minecraft Bedrock</button>
+    <button class="game-chip" onclick="setGame('GTA 5 / 6', this)">🚗 GTA 5 / 6</button>
+    <button class="game-chip" onclick="setGame('Cyberpunk 2077', this)">🦾 Cyberpunk 2077</button>
+    <button class="game-chip" onclick="setGame('S.T.A.L.K.E.R. 2', this)">☢️ S.T.A.L.K.E.R. 2</button>
+    <button class="game-chip" onclick="setGame('Другие игры', this)">🕹️ Другие игры</button>
+</div>
+<div class="filter-wrapper" id="filterBar">
+    <div class="filter-row">
+        <input type="text" id="searchInput" class="search-box" placeholder="Поиск модов..." onkeyup="renderMods()">
+        <select id="versionFilter" onchange="renderMods()">
+            <option value="all">Все версии</option>
+            <option value="1.21.1">Java 1.21.1</option>
+            <option value="1.20.1">Java 1.20.1</option>
+            <option value="1.16.5">Java 1.16.5</option>
+            <option value="Bedrock 1.21+">Bedrock 1.21+</option>
+            <option value="Bedrock 1.20">Bedrock 1.20</option>
+            <option value="Универсальная">Универсальная</option>
+        </select>
+        <select id="loaderFilter" onchange="renderMods()">
+            <option value="all">Любое ядро / формат</option>
+            <option value="Forge">Forge</option>
+            <option value="NeoForge">NeoForge</option>
+            <option value="Fabric">Fabric</option>
+            <option value="Addon (.mcaddon)">Addon (.mcaddon)</option>
+            <option value="Pack (.mcpack)">Pack (.mcpack)</option>
+            <option value="Архив / Скрипт">Архив / Скрипт</option>
+        </select>
+        <select id="sortFilter" onchange="renderMods()">
+            <option value="new">Сначала новые</option>
+            <option value="downloads">По скачиваниям</option>
+            <option value="likes">По лайкам</option>
+        </select>
+    </div>
+    <div class="topics-bar">
+        <button class="topic-tag active" onclick="setTopic('all', this)">Все</button>
+        <button class="topic-tag" onclick="setTopic('Машины', this)">Машины</button>
+        <button class="topic-tag" onclick="setTopic('Декор', this)">Декор</button>
+        <button class="topic-tag" onclick="setTopic('Броня', this)">Броня</button>
+        <button class="topic-tag" onclick="setTopic('Оружие', this)">Оружие</button>
+        <button class="topic-tag" onclick="setTopic('Хардкор', this)">Хардкор</button>
+        <button class="topic-tag" onclick="setTopic('Карты', this)">Карты</button>
+        <button class="topic-tag" onclick="setTopic('Шейдеры', this)">Графика / Шейдеры</button>
+        <button class="topic-tag" onclick="setTopic('Мобы', this)">Мобы</button>
+        <button class="topic-tag" onclick="setTopic('Механизмы', this)">Механизмы</button>
+    </div>
+</div>
+<div class="container">
+    <div class="main-feed" id="modsGrid"></div>
+    <div class="main-feed" id="detailContainer" style="display:none;"></div>
+    <div class="sidebar">
+        <div class="side-box">
+            <div class="side-title">Найти игрока</div>
+            <div style="display:flex; gap:6px;">
+                <input type="text" id="quickNickSearch" placeholder="Ник игрока..." style="flex:1; padding:7px 10px; font-size:13px;">
+                <button class="btn-add" style="padding:7px 10px;" onclick="searchPlayerProfile()">🔍</button>
+            </div>
+        </div>
+        <div class="side-box">
+            <div class="side-title">Соцсети и поддержка</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <a href="https://t.me" target="_blank" style="display:block; text-align:center; padding:9px; background:#229ED9; color:#fff; text-decoration:none; border-radius:6px; font-weight:700; font-size:13px;">✈️ Telegram-канал</a>
+                <a href="https://youtube.com" target="_blank" style="display:block; text-align:center; padding:9px; background:#FF0000; color:#fff; text-decoration:none; border-radius:6px; font-weight:700; font-size:13px;">▶️ YouTube-канал</a>
+                <button onclick="openDonate()" style="padding:10px; background:#f1c40f; color:#0f1419; border:none; border-radius:6px; font-weight:800; font-size:13px; cursor:pointer;">💛 Пожертвовать (Донат)</button>
+                <button onclick="openReviewModal()" style="padding:9px; background:#283142; color:#fff; border:1px solid #3a465e; border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;">💬 Оставить отзыв о сайте</button>
+            </div>
+        </div>
+        <div class="side-box">
+            <div class="side-title">Отзывы игроков</div>
+            <div id="siteReviewsList" style="max-height:220px; overflow-y:auto;"></div>
+        </div>
+        <div class="side-box" id="adSlotBox"></div>
+    </div>
+</div>
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <h3>Добавить материал</h3>
+        <select id="mGame">
+            <option value="Minecraft Java">Игра: Minecraft Java</option>
+            <option value="Minecraft Bedrock">Игра: Minecraft Bedrock</option>
+            <option value="GTA 5 / 6">Игра: GTA 5 / 6</option>
+            <option value="Cyberpunk 2077">Игра: Cyberpunk 2077</option>
+            <option value="S.T.A.L.K.E.R. 2">Игра: S.T.A.L.K.E.R. 2</option>
+            <option value="Другие игры">Игра: Другие игры</option>
+        </select>
+        <input type="text" id="mTitle" placeholder="Название мода">
+        <select id="mVersion">
+            <option value="1.21.1">Версия: Java 1.21.1</option>
+            <option value="1.20.1">Версия: Java 1.20.1</option>
+            <option value="1.16.5">Версия: Java 1.16.5</option>
+            <option value="Bedrock 1.21+">Версия: Bedrock 1.21+</option>
+            <option value="Bedrock 1.20">Версия: Bedrock 1.20</option>
+            <option value="Универсальная">Версия: Универсальная</option>
+        </select>
+        <select id="mLoader">
+            <option value="Forge">Формат: Forge</option>
+            <option value="NeoForge">Формат: NeoForge</option>
+            <option value="Fabric">Формат: Fabric</option>
+            <option value="Addon (.mcaddon)">Формат: Addon (.mcaddon)</option>
+            <option value="Pack (.mcpack)">Формат: Pack (.mcpack)</option>
+            <option value="Архив / Скрипт">Формат: Архив / Скрипт</option>
+        </select>
+        <select id="mTopic">
+            <option value="Машины">Категория: Машины</option>
+            <option value="Декор">Категория: Декор</option>
+            <option value="Броня">Категория: Броня</option>
+            <option value="Оружие">Категория: Оружие</option>
+            <option value="Хардкор">Категория: Хардкор</option>
+            <option value="Карты">Категория: Карты</option>
+            <option value="Шейдеры">Категория: Графика / Шейдеры</option>
+            <option value="Мобы">Категория: Мобы</option>
+            <option value="Механизмы">Категория: Механизмы</option>
+        </select>
+        <textarea id="mDesc" rows="2" placeholder="Описание мода..."></textarea>
+        <textarea id="mInstall" rows="2" placeholder="Инструкция по установке..."></textarea>
+        <label style="font-size:12px; color:#8b949e;">📷 Выбрать скриншоты с ПК / из галереи:</label>
+        <input type="file" id="mFileScreens" accept="image/*" multiple onchange="handleScreenFiles(this)">
+        <div class="preview-strip" id="screenPreviewStrip"></div>
+        <input type="text" id="mScreens" placeholder="Или ссылки на скриншоты через запятую">
+        <textarea id="mFiles" rows="2" placeholder="Файлы по версиям (с новой строки):&#10;1.21.1 | Forge | 1.8 МБ | https://modrinth.com..."></textarea>
+        <div style="font-size:11px; color:#8b949e;">🛡️ Ссылки с проверенных сайтов выходят сразу, остальные — после проверки.</div>
+        <div class="modal-btns">
+            <button class="btn-save" onclick="addMod()">Опубликовать</button>
+            <button class="btn-close" onclick="closeModal('addModal')">Отмена</button>
+        </div>
+    </div>
+</div>
+<div class="modal" id="authModal">
+    <div class="modal-content">
+        <div class="auth-tabs">
+            <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Вход</button>
+            <button class="auth-tab" id="tabReg" onclick="switchAuthTab('reg')">Регистрация</button>
+        </div>
+        <div id="loginForm" style="display:flex; flex-direction:column; gap:9px;">
+            <input type="text" id="logEmail" placeholder="Электронная почта или логин">
+            <input type="password" id="logPass" placeholder="Пароль">
+            <div class="modal-btns">
+                <button class="btn-save" onclick="loginUser()">Войти в аккаунт</button>
+                <button class="btn-close" onclick="closeModal('authModal')">Отмена</button>
+            </div>
+        </div>
+        <div id="regForm" style="display:none; flex-direction:column; gap:9px;">
+            <input type="text" id="regName" placeholder="Никнейм (3-16 знаков: буквы, цифры, _ -)">
+            <input type="email" id="regEmail" placeholder="Электронная почта">
+            <input type="password" id="regPass" placeholder="Придумайте пароль">
+            <div class="captcha-box" onclick="verifyCaptcha()">
+                <div class="captcha-left">
+                    <div class="captcha-check" id="captchaMark"></div>
+                    <span>Я не робот</span>
+                </div>
+                <div style="font-size:10px; color:#636e72; text-align:right;">MC-Shield<br>Защита</div>
+            </div>
+            <label style="font-size:12px; color:#8b949e; display:flex; gap:6px; align-items:center;">
+                <input type="checkbox" id="regAgree" checked> Согласен с правилами портала MCBASE
+            </label>
+            <div class="modal-btns">
+                <button class="btn-save" onclick="registerUser()">Создать аккаунт</button>
+                <button class="btn-close" onclick="closeModal('authModal')">Отмена</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal" id="donateModal">
+    <div class="modal-content">
+        <h3>💛 Поддержать проект MCBASE</h3>
+        <p id="donateDescText" style="font-size:14px; color:#dfe6e9; white-space:pre-line;"></p>
+        <a id="donateLinkBtn" href="#" target="_blank" class="btn-save" style="text-align:center; text-decoration:none; display:none;">Перейти к пожертвованию</a>
+        <button class="btn-close" onclick="closeModal('donateModal')">Закрыть</button>
+    </div>
+</div>
+<div class="modal" id="reviewModal">
+    <div class="modal-content">
+        <h3>💬 Оставить отзыв о сайте</h3>
+        <input type="text" id="revAuthor" placeholder="Ваше имя">
+        <textarea id="revText" rows="3" placeholder="Напишите, что вам нравится на сайте..."></textarea>
+        <div class="modal-btns">
+            <button class="btn-save" onclick="submitSiteReview()">Отправить отзыв</button>
+            <button class="btn-close" onclick="closeModal('reviewModal')">Отмена</button>
+        </div>
+    </div>
+</div>
+<div class="modal" id="adOrderModal">
+    <div class="modal-content">
+        <h3>📢 Заказать рекламу на MCBASE</h3>
+        <p style="font-size:13px; color:#8b949e;">Оставьте ссылку на ваш проект, сервер или канал и контакты для связи — администрация рассмотрит заявку и разместит баннер в правом блоке.</p>
+        <input type="text" id="adOrdContact" placeholder="Ваш Telegram / Email / Ник">
+        <input type="text" id="adOrdLink" placeholder="Ссылка на рекламируемый сайт или сервер">
+        <textarea id="adOrdText" rows="2" placeholder="Пожелания по размещению..."></textarea>
+        <div class="modal-btns">
+            <button class="btn-save" onclick="submitAdOrder()">Отправить заявку</button>
+            <button class="btn-close" onclick="closeModal('adOrderModal')">Отмена</button>
+        </div>
+    </div>
+</div>
+<div class="modal" id="reportModal">
+    <div class="modal-content">
+        <h3>⚠️ Жалоба / Поддержка</h3>
+        <input type="text" id="repSender" placeholder="Ваш никнейм или почта">
+        <select id="repTopic">
+            <option value="Жалоба на мод / сайт">Жалоба на мод или нарушение прав</option>
+            <option value="Оспорить бан">Оспорить блокировку (апелляция)</option>
+            <option value="Другое">Другой вопрос</option>
+        </select>
+        <textarea id="repText" rows="3" placeholder="Опишите ситуацию..."></textarea>
+        <div class="modal-btns">
+            <button class="btn-save" onclick="submitReport()">Отправить</button>
+            <button class="btn-close" onclick="closeModal('reportModal')">Отмена</button>
+        </div>
+    </div>
+</div>
+<div class="modal" id="bannedModal">
+    <div class="modal-content" style="border-color:#d63031;">
+        <h3 style="color:#ff7675;">🚫 Ваш аккаунт заблокирован</h3>
+        <p id="banReasonDisplay" style="font-size:14px;"></p>
+        <p id="banTimeDisplay" style="font-size:13px; color:#fab1a0;"></p>
+        <div class="modal-btns">
+            <button class="btn-save" style="background:#e17055; color:#fff;" onclick="closeModal('bannedModal'); openReport('Оспорить бан');">Оспорить бан</button>
+            <button class="btn-close" onclick="closeModal('bannedModal')">Закрыть</button>
+        </div>
+    </div>
+</div>
+<div class="modal" id="adminModal">
+    <div class="modal-content" style="max-width:580px;">
+        <h3>🛡️ Панель Владельца MCBASE</h3>
+        <div class="auth-tabs">
+            <button class="auth-tab active" id="admTabMod" onclick="switchAdminTab('mod')">⏳ Проверка (<span id="modQueueCount">0</span>)</button>
+            <button class="auth-tab" id="admTabUsers" onclick="switchAdminTab('users')">Игроки</button>
+            <button class="auth-tab" id="admTabMat" onclick="switchAdminTab('mat')">🚨 Антимат (<span id="matCount">0</span>)</button>
+            <button class="auth-tab" id="admTabRep" onclick="switchAdminTab('rep')">📩 Заявки (<span id="repCount">0</span>)</button>
+            <button class="auth-tab" id="admTabSet" onclick="switchAdminTab('set')">⚙️ Настройки</button>
+        </div>
+        <div id="admModBox" style="display:block; max-height:320px; overflow-y:auto;"></div>
+        <div id="admUsersBox" style="display:none; flex-direction:column; gap:8px;">
+            <div style="display:flex; gap:6px;">
+                <input type="text" id="admSearchNick" placeholder="Введите ник игрока..." style="flex:1;">
+                <button class="btn-add" onclick="admGoProfile()">Открыть профиль</button>
+            </div>
+        </div>
+        <div id="admMatBox" style="display:none; max-height:320px; overflow-y:auto;"></div>
+        <div id="admRepBox" style="display:none; max-height:320px; overflow-y:auto;"></div>
+        <div id="admSetBox" style="display:none; flex-direction:column; gap:8px;">
+            <label style="font-size:12px; color:#f1c40f; font-weight:700;">📢 Прямая реклама на сайте (правый блок):</label>
+            <input type="text" id="setAdTitle" placeholder="Заголовок рекламы">
+            <input type="text" id="setAdImg" placeholder="Ссылка на картинку баннера">
+            <input type="text" id="setAdDesc" placeholder="Короткое описание рекламы">
+            <input type="text" id="setAdUrl" placeholder="Ссылка на сайт рекламодателя (кнопка Подробнее)">
+            <label style="font-size:12px; color:#00b894; font-weight:700; margin-top:6px;">💛 Донат и Безопасность:</label>
+            <textarea id="setDonateText" rows="2" placeholder="Текст в окне Доната"></textarea>
+            <input type="text" id="setDonateUrl" placeholder="Ссылка на донат">
+            <input type="text" id="setTrustedDomains" placeholder="Доверенные сайты через запятую">
+            <input type="text" id="setBadWords" placeholder="Доп. запрещённые слова через запятую">
+            <button class="btn-save" onclick="saveAdminSettings()">Сохранить настройки</button>
+        </div>
+        <button class="btn-close" onclick="closeModal('adminModal')">Закрыть панель</button>
+    </div>
+</div>
+<footer>
+    <span>© 2026 MCBASE. Все права защищены. Материалы удаляются по требованию правообладателей.</span>
+    <button class="btn-auth" style="padding:4px 10px; font-size:12px;" onclick="openReport('Жалоба на мод / сайт')">⚠️ Пожаловаться / Поддержка</button>
+    <button class="btn-sys" onclick="sysAccess()">SYS_ROOT</button>
+</footer>
+<script>
+    var SECRET_PIN = "7777";
+    var mods = JSON.parse(localStorage.getItem('mc_mods_v12')) || new Array();
+    var users = JSON.parse(localStorage.getItem('mc_users_v12')) || new Array();
+    var matLogs = JSON.parse(localStorage.getItem('mc_mat_v12')) || new Array();
+    var reports = JSON.parse(localStorage.getItem('mc_rep_v12')) || new Array();
+    var siteReviews = JSON.parse(localStorage.getItem('mc_rev_v12')) || new Array();
+    var settings = JSON.parse(localStorage.getItem('mc_set_v12')) || {
+        adTitle: "Место для вашей рекламы",
+        adImg: "",
+        adDesc: "Разместите здесь баннер вашего сервера, канала или проекта!",
+        adUrl: "",
+        donateText: "Если вам нравится портал MCBASE, вы можете поддержать развитие проекта!",
+        donateUrl: "",
+        trustedDomains: "modrinth.com, curseforge.com, mcpedl.com, nexusmods.com, gta5-mods.com, github.com, steamcommunity.com, disk.yandex.ru, https://google.com, cloud.mail.ru",
+        extraBadWords: ""
+    };
+
+    var currentUser = JSON.parse(sessionStorage.getItem('mc_session_v12')) || JSON.parse(localStorage.getItem('mc_user_v12')) || null;
+    var currentGame = 'all';
+    var currentTopic = 'all';
+    var isHuman = false;
+    var uploadedScreens = new Array();
+
+    var baseBadWords = ['лох','сука','блять','бля','хуй','пизд','ебат','ебан','мудак','дебил','даун','пидор','гандон','шлюх','чмо','уебок','fuck','bitch','shit','asshole','dick','cunt','nigger','faggot','whore','slut'];
+    var dangerExt = ['.exe','.bat','.cmd','.scr','.vbs','.msi','.ps1','.apk'];
+
+    function normalizeText(str) {
+        var map = {'a':'а','e':'е','o':'о','p':'р','c':'с','y':'у','x':'х','k':'к','m':'м','h':'н','b':'в','t':'т','0':'о','3':'з','4':'ч','6':'б','@':'а'};
+        var s = str.toLowerCase();
+        var out = '';
+        for (var i = 0; i < s.length; i++) {
+            var ch = s[i];
+            out += map[ch] ? map[ch] : ch;
+        }
+        return out.replace(/[^а-яa-z0-9]/g, '');
+    }
+
+    function checkProfanity(text) {
+        if (!text) return null;
+        var clean = normalizeText(text);
+        var rawLow = text.toLowerCase();
+        var list = baseBadWords.slice();
+        if (settings.extraBadWords) {
+            var extra = settings.extraBadWords.split(',');
+            for (var e = 0; e < extra.length; e++) {
+                var w = extra[e].trim();
+                if (w) list.push(w);
+            }
+        }
+        for (var i = 0; i < list.length; i++) {
+            var badNorm = normalizeText(list[i]);
+            if (badNorm.length >= 3 && (clean.indexOf(badNorm) !== -1 || rawLow.indexOf(list[i].toLowerCase()) !== -1)) {
+                return list[i];
+            }
+        }
+        return null;
+    }
+
+    function logViolation(nick, email, place, text, word) {
+        matLogs.unshift({ nick: nick || 'Гость', email: email || '—', place: place, text: text, word: word, date: new Date().toLocaleString('ru-RU') });
+        localStorage.setItem('mc_mat_v12', JSON.stringify(matLogs));
+    }
+
+    function makeEl(tag, className, text) {
+        var el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text) el.textContent = text;
+        return el;
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function sysAccess() {
+        var pin = prompt("ACCESS KEY:");
+        if (pin === SECRET_PIN) {
+            currentUser = { name: "Владелец", email: "admin@mcbase", role: "owner", avatar: "👑", verified: true };
+            sessionStorage.setItem('mc_session_v12', JSON.stringify(currentUser));
+            updateHeader();
+            showFeed();
+        } else if (pin !== null) {
+            alert("ACCESS DENIED");
+        }
+    }
+
+    function renderAdSlot() {
+        var box = document.getElementById('adSlotBox');
+        box.innerHTML = '';
+        var wrap = makeEl('div', 'ad-card');
+        var badge = makeEl('div', '', '📢 РЕКЛАМА');
+        badge.style.fontSize = '10px';
+        badge.style.color = '#636e72';
+        badge.style.fontWeight = '700';
+        wrap.appendChild(badge);
+
+        if (settings.adImg) {
+            var img = makeEl('img', 'ad-img');
+            img.src = settings.adImg;
+            if (settings.adUrl) img.onclick = function() { window.open(settings.adUrl, '_blank'); };
+            wrap.appendChild(img);
+        }
+        var title = makeEl('div', '', settings.adTitle || 'Место для вашей рекламы');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '14px';
+        wrap.appendChild(title);
+
+        if (settings.adDesc) {
+            var desc = makeEl('p', '', settings.adDesc);
+            desc.style.fontSize = '12px';
+            desc.style.color = '#8b949e';
+            wrap.appendChild(desc);
+        }
+
+        if (settings.adUrl) {
+            var btn = makeEl('a', 'ad-btn', 'Подробнее →');
+            btn.href = settings.adUrl;
+            btn.target = '_blank';
+            wrap.appendChild(btn);
+        } else {
+            var orderBtn = makeEl('button', 'ad-btn', 'Заказать рекламу');
+            orderBtn.style.border = 'none';
+            orderBtn.style.cursor = 'pointer';
+            orderBtn.style.background = '#283142';
+            orderBtn.onclick = function() { document.getElementById('adOrderModal').style.display = 'flex'; };
+            wrap.appendChild(orderBtn);
+        }
+        box.appendChild(wrap);
+    }
+
+    function submitAdOrder() {
+        var contact = document.getElementById('adOrdContact').value.trim();
+        var link = document.getElementById('adOrdLink').value.trim();
+        var txt = document.getElementById('adOrdText').value.trim();
+        if (!contact || !link) { alert('Укажите контакты и ссылку!'); return; }
+        reports.unshift({ sender: contact, topic: '📢 Заявка на рекламу', text: 'Ссылка: ' + link + ' | ' + txt, date: new Date().toLocaleString('ru-RU') });
+        localStorage.setItem('mc_rep_v12', JSON.stringify(reports));
+        document.getElementById('adOrdContact').value = '';
+        document.getElementById('adOrdLink').value = '';
+        document.getElementById('adOrdText').value = '';
+        closeModal('adOrderModal');
+        alert('Заявка на рекламу отправлена владельцу!');
+    }
+
+    function renderAvatarNode(avatarData, cls) {
+        if (avatarData && avatarData.indexOf('data:image') === 0) {
+            var img = makeEl('img', cls);
+            img.src = avatarData;
+            return img;
+        }
+        return makeEl('span', cls, avatarData || '🧑');
+    }
+
+    function updateHeader() {
+        var box = document.getElementById('headerActions');
+        box.innerHTML = '';
+        if (currentUser && currentUser.role === 'owner') {
+            var admBtn = makeEl('button', 'btn-admin', '🛡️ Админ-панель');
+            admBtn.onclick = openAdminPanel;
+            box.appendChild(admBtn);
+        }
+        var addBtn = makeEl('button', 'btn-add', '+ Добавить мод');
+        addBtn.onclick = openAddModal;
+        box.appendChild(addBtn);
+
+        if (currentUser) {
+            var uBadge = makeEl('div', 'user-badge');
+            uBadge.appendChild(renderAvatarNode(currentUser.avatar, 'mini-ava'));
+            uBadge.appendChild(makeEl('span', '', currentUser.name));
+            if (currentUser.verified) uBadge.appendChild(makeEl('span', 'verified-mark', '☑️'));
+            uBadge.onclick = function() { openProfile(currentUser.name); };
+            box.appendChild(uBadge);
+
+            var outBtn = makeEl('button', 'btn-auth', 'Выйти');
+            outBtn.onclick = function() {
+                currentUser = null;
+                sessionStorage.removeItem('mc_session_v12');
+                localStorage.removeItem('mc_user_v12');
+                updateHeader();
+                showFeed();
+            };
+            box.appendChild(outBtn);
+        } else {
+            var authBtn = makeEl('button', 'btn-auth', 'Войти / Регистрация');
+            authBtn.onclick = openAuth;
+            box.appendChild(authBtn);
+        }
+    }
+    function openAddModal() {
+        if (!currentUser) { openAuth(); return; }
+        uploadedScreens = new Array();
+        document.getElementById('screenPreviewStrip').innerHTML = '';
+        document.getElementById('addModal').style.display = 'flex';
+    }
+
+    function handleScreenFiles(input) {
+        var files = input.files;
+        for (var i = 0; i < files.length; i++) {
+            (function(file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var img = new Image();
+                    img.onload = function() {
+                        var canvas = document.createElement('canvas');
+                        var maxW = 800;
+                        var scale = (img.width > maxW) ? (maxW / img.width) : 1;
+                        canvas.width = img.width * scale;
+                        canvas.height = img.height * scale;
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        uploadedScreens.push(canvas.toDataURL('image/jpeg', 0.75));
+                        renderScreenPreviews();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            })(files[i]);
+        }
+    }
+
+    function renderScreenPreviews() {
+        var strip = document.getElementById('screenPreviewStrip');
+        strip.innerHTML = '';
+        for (var i = 0; i < uploadedScreens.length; i++) {
+            (function(idx) {
+                var wrap = makeEl('div', 'preview-thumb');
+                var im = makeEl('img');
+                im.src = uploadedScreens[idx];
+                var del = makeEl('button', 'preview-del', '×');
+                del.onclick = function() { uploadedScreens.splice(idx, 1); renderScreenPreviews(); };
+                wrap.appendChild(im);
+                wrap.appendChild(del);
+                strip.appendChild(wrap);
+            })(i);
+        }
+    }
+
+    function openAuth() {
+        isHuman = false;
+        document.getElementById('captchaMark').textContent = '';
+        document.getElementById('authModal').style.display = 'flex';
+    }
+    function verifyCaptcha() {
+        if (isHuman) return;
+        var mark = document.getElementById('captchaMark');
+        mark.textContent = '⏳';
+        setTimeout(function() { isHuman = true; mark.textContent = '✔'; }, 450);
+    }
+    function switchAuthTab(mode) {
+        document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+        document.getElementById('tabReg').classList.toggle('active', mode === 'reg');
+        document.getElementById('loginForm').style.display = (mode === 'login') ? 'flex' : 'none';
+        document.getElementById('regForm').style.display = (mode === 'reg') ? 'flex' : 'none';
+    }
+
+    function registerUser() {
+        var name = document.getElementById('regName').value.trim();
+        var email = document.getElementById('regEmail').value.trim();
+        var pass = document.getElementById('regPass').value.trim();
+        if (!name || !email || !pass) { alert('Заполните все поля!'); return; }
+        if (!/^[a-zA-Zа-яА-ЯёЁ0-9_-]{3,16}$/.test(name)) {
+            alert('В никнейме можно использовать только русские/английские буквы, цифры, _ и - (от 3 до 16 символов)!');
+            return;
+        }
+        if (email.indexOf('@') === -1) { alert('Некорректная почта!'); return; }
+        if (!isHuman) { alert('Нажмите «Я не робот»!'); return; }
+        if (!document.getElementById('regAgree').checked) { alert('Подтвердите согласие с правилами!'); return; }
+
+        for (var i = 0; i < users.length; i++) {
+            if (users[i].email.toLowerCase() === email.toLowerCase()) { alert('Почта уже занята!'); return; }
+            if (users[i].name.toLowerCase() === name.toLowerCase()) { alert('Никнейм уже занят!'); return; }
+        }
+        var badWord = checkProfanity(name);
+        if (badWord) { logViolation(name, email, 'Регистрация (Никнейм)', name, badWord); }
+
+        var newUser = { name: name, email: email, pass: pass, role: 'user', avatar: '🧑', verified: false, ownerNote: '', regDate: new Date().toLocaleDateString('ru-RU'), banUntil: 0, banReason: '' };
+        users.push(newUser);
+        localStorage.setItem('mc_users_v12', JSON.stringify(users));
+        currentUser = newUser;
+        localStorage.setItem('mc_user_v12', JSON.stringify(currentUser));
+        closeModal('authModal');
+        updateHeader();
+        showFeed();
+    }
+    function checkUserBan(userObj) {
+        if (!userObj || !userObj.banUntil) return false;
+        if (userObj.banUntil === -1 || Date.now() < userObj.banUntil) {
+            document.getElementById('banReasonDisplay').textContent = 'Причина: ' + (userObj.banReason || 'Нарушение правил');
+            if (userObj.banUntil === -1) {
+                document.getElementById('banTimeDisplay').textContent = 'Срок: Навсегда';
+            } else {
+                var diff = userObj.banUntil - Date.now();
+                var hrs = Math.floor(diff / 3600000);
+                var mins = Math.floor((diff % 3600000) / 60000);
+                document.getElementById('banTimeDisplay').textContent = 'Осталось: ' + hrs + ' ч. ' + mins + ' мин.';
+            }
+            document.getElementById('bannedModal').style.display = 'flex';
+            return true;
+        }
+        userObj.banUntil = 0;
+        userObj.banReason = '';
+        localStorage.setItem('mc_users_v12', JSON.stringify(users));
+        return false;
+    }
+
+    function loginUser() {
+        var login = document.getElementById('logEmail').value.trim().toLowerCase();
+        var pass = document.getElementById('logPass').value.trim();
+        for (var i = 0; i < users.length; i++) {
+            if ((users[i].email.toLowerCase() === login || users[i].name.toLowerCase() === login) && users[i].pass === pass) {
+                if (checkUserBan(users[i])) return;
+                currentUser = users[i];
+                localStorage.setItem('mc_user_v12', JSON.stringify(currentUser));
+                closeModal('authModal');
+                updateHeader();
+                showFeed();
+                return;
+            }
+        }
+        alert('Неверные данные!');
+    }
+
+    function isTrustedUrl(url) {
+        if (!url || url === '#') return true;
+        var low = url.toLowerCase();
+        for (var e = 0; e < dangerExt.length; e++) {
+            if (low.indexOf(dangerExt[e]) !== -1) return 'danger';
+        }
+        var domains = settings.trustedDomains.split(',');
+        for (var d = 0; d < domains.length; d++) {
+            var dom = domains[d].trim().toLowerCase();
+            if (dom && low.indexOf(dom) !== -1) return true;
+        }
+        return false;
+    }
+
+    function addMod() {
+        if (currentUser && currentUser.role !== 'owner' && checkUserBan(currentUser)) return;
+        var game = document.getElementById('mGame').value;
+        var title = document.getElementById('mTitle').value.trim();
+        var version = document.getElementById('mVersion').value;
+        var loader = document.getElementById('mLoader').value;
+        var topic = document.getElementById('mTopic').value;
+        var desc = document.getElementById('mDesc').value.trim();
+        var install = document.getElementById('mInstall').value.trim();
+        var screensLinks = document.getElementById('mScreens').value.trim();
+        var filesRaw = document.getElementById('mFiles').value.trim();
+        if (!title) { alert("Введите название!"); return; }
+
+        var bad = checkProfanity(title) || checkProfanity(desc) || checkProfanity(install);
+        if (bad) {
+            logViolation(currentUser.name, currentUser.email, 'Публикация мода', title + ' / ' + desc, bad);
+            alert('Публикация отклонена фильтром безопасности.');
+            return;
+        }
+
+        var screens = uploadedScreens.slice();
+        if (screensLinks) {
+            var extraS = screensLinks.split(',');
+            for (var s = 0; s < extraS.length; s++) { if (extraS[s].trim()) screens.push(extraS[s].trim()); }
+        }
+
+        var today = new Date().toLocaleDateString('ru-RU');
+        var files = new Array();
+        var needsReview = false;
+
+        if (filesRaw) {
+            var lines = filesRaw.split('\n');
+            for (var i = 0; i < lines.length; i++) {
+                var parts = lines[i].split('|');
+                if (parts.length >= 2) {
+                    var linkUrl = parts[3] ? parts[3].trim() : '#';
+                    var trust = isTrustedUrl(linkUrl);
+                    if (trust === 'danger') {
+                        logViolation(currentUser.name, currentUser.email, 'Опасный файл (.exe)', linkUrl, '.exe');
+                        alert('🛡️ Антивирус MCBASE: запрещённый опасный формат файла!');
+                        return;
+                    }
+                    if (!trust) needsReview = true;
+                    files.push({ ver: parts[0].trim(), loader: parts[1].trim(), size: parts[2] ? parts[2].trim() : '—', url: linkUrl, date: today });
+                }
+            }
+        }
+        if (files.length === 0) { files.push({ ver: version, loader: loader, size: '—', url: '#', date: today }); }
+
+        var isApproved = (currentUser.role === 'owner' || currentUser.verified || !needsReview);
+        mods.unshift({
+            id: Date.now(), game: game, title: title, author: currentUser.name,
+            version: version, loader: loader, topic: topic, desc: desc, install: install,
+            screens: screens, files: files, downloads: 0, likes: 0, likedBy: new Array(),
+            comments: new Array(), status: isApproved ? 'approved' : 'pending'
+        });
+        localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+
+        document.getElementById('mTitle').value = '';
+        document.getElementById('mDesc').value = '';
+        document.getElementById('mInstall').value = '';
+        document.getElementById('mScreens').value = '';
+        document.getElementById('mFiles').value = '';
+        closeModal('addModal');
+
+        if (!isApproved) {
+            alert('⏳ Ссылка на сторонний ресурс отправлена на проверку безопасности. Ожидайте одобрения администратором!');
+        }
+        showFeed();
+        renderMods();
+    }
+    function openProfile(nickName) {
+        var targetUser = null;
+        for (var i = 0; i < users.length; i++) {
+            if (users[i].name.toLowerCase() === nickName.toLowerCase()) { targetUser = users[i]; break; }
+        }
+        if (!targetUser && nickName === 'Владелец') {
+            targetUser = { name: 'Владелец', email: 'admin@mcbase', role: 'owner', avatar: '👑', verified: true, ownerNote: 'Создатель и администратор портала MCBASE', regDate: 'Основатель' };
+        }
+        if (!targetUser) { alert('Профиль не найден!'); return; }
+
+        document.getElementById('modsGrid').style.display = 'none';
+        document.getElementById('filterBar').style.display = 'none';
+        var box = document.getElementById('detailContainer');
+        box.innerHTML = '';
+        box.style.display = 'flex';
+
+        var card = makeEl('div', 'detail-view');
+        card.style.display = 'flex';
+        var backBtn = makeEl('button', 'btn-back', '← Назад в каталог');
+        backBtn.onclick = showFeed;
+        card.appendChild(backBtn);
+
+        var userMods = mods.filter(function(m) { return m.author === targetUser.name && m.status === 'approved'; });
+        var totalLikes = 0;
+        for (var m = 0; m < userMods.length; m++) { totalLikes += (userMods[m].likes || 0); }
+        var userCommentsCount = 0;
+        for (var k = 0; k < mods.length; k++) {
+            if (mods[k].comments) {
+                for (var c = 0; c < mods[k].comments.length; c++) {
+                    if (mods[k].comments[c].author === targetUser.name) userCommentsCount++;
+                }
+            }
+        }
+        var rating = userMods.length * 10 + totalLikes * 2 + userCommentsCount;
+        var rank = rating >= 100 ? 'Легенда портала' : (rating >= 40 ? 'Мастер' : (rating >= 15 ? 'Мододел' : 'Игрок'));
+
+        var pHead = makeEl('div', 'profile-header');
+        pHead.appendChild(renderAvatarNode(targetUser.avatar, 'big-ava'));
+        var infoCol = makeEl('div');
+        var nameRow = makeEl('h2', '', targetUser.name);
+        if (targetUser.verified) nameRow.appendChild(makeEl('span', 'verified-mark', ' ☑️'));
+        infoCol.appendChild(nameRow);
+        infoCol.appendChild(makeEl('div', '', '🏆 Рейтинг: ' + rating + ' баллов (' + rank + ') • На сайте с ' + (targetUser.regDate || '2026')));
+        infoCol.lastChild.style.fontSize = '13px';
+        infoCol.lastChild.style.color = '#8b949e';
+        pHead.appendChild(infoCol);
+        card.appendChild(pHead);
+
+        if (currentUser && currentUser.name === targetUser.name && targetUser.role !== 'owner') {
+            var avaBox = makeEl('div', 'detail-section');
+            avaBox.appendChild(makeEl('h3', '', 'Сменить аватарку'));
+            var fileInp = makeEl('input');
+            fileInp.type = 'file';
+            fileInp.accept = 'image/*';
+            fileInp.onchange = function() {
+                if (!fileInp.files[0]) return;
+                var r = new FileReader();
+                r.onload = function(ev) {
+                    targetUser.avatar = ev.target.result;
+                    localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                    localStorage.setItem('mc_user_v12', JSON.stringify(targetUser));
+                    currentUser = targetUser;
+                    updateHeader();
+                    openProfile(targetUser.name);
+                };
+                r.readAsDataURL(fileInp.files[0]);
+            };
+            avaBox.appendChild(fileInp);
+
+            var presets = makeEl('div', 'ava-presets');
+            var iconList = ['🧑','🟩','👾','⚔️','🦊','🤖','🏎️','🔥'];
+            for (var p = 0; p < iconList.length; p++) {
+                (function(ic) {
+                    var b = makeEl('button', 'ava-preset-btn', ic);
+                    b.onclick = function() {
+                        targetUser.avatar = ic;
+                        localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                        localStorage.setItem('mc_user_v12', JSON.stringify(targetUser));
+                        currentUser = targetUser;
+                        updateHeader();
+                        openProfile(targetUser.name);
+                    };
+                    presets.appendChild(b);
+                })(iconList[p]);
+            }
+            avaBox.appendChild(presets);
+            card.appendChild(avaBox);
+        }
+
+        if (targetUser.ownerNote) {
+            var noteBox = makeEl('div', 'owner-note-box');
+            noteBox.appendChild(makeEl('div', '', '👑 Отзыв от Владельца портала:'));
+            noteBox.firstChild.style.fontWeight = '700';
+            noteBox.firstChild.style.color = '#f1c40f';
+            noteBox.appendChild(makeEl('p', '', targetUser.ownerNote));
+            card.appendChild(noteBox);
+        }
+
+        if (currentUser && currentUser.role === 'owner' && targetUser.role !== 'owner') {
+            var admBox = makeEl('div', 'admin-profile-panel');
+            admBox.appendChild(makeEl('h4', '', '🛡️ Управление Владельца'));
+            admBox.appendChild(makeEl('div', '', 'Почта игрока: ' + targetUser.email));
+
+            var verBtn = makeEl('button', 'btn-add', targetUser.verified ? 'Снять галочку ☑️' : 'Выдать галочку ☑️');
+            verBtn.onclick = function() {
+                targetUser.verified = !targetUser.verified;
+                localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                openProfile(targetUser.name);
+            };
+            admBox.appendChild(verBtn);
+
+            var praiseInp = makeEl('input');
+            praiseInp.type = 'text';
+            praiseInp.placeholder = 'Написать похвалу / отзыв от Владельца...';
+            praiseInp.value = targetUser.ownerNote || '';
+            var praiseBtn = makeEl('button', 'btn-save', 'Закрепить отзыв Владельца');
+            praiseBtn.onclick = function() {
+                targetUser.ownerNote = praiseInp.value.trim();
+                localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                openProfile(targetUser.name);
+            };
+            admBox.appendChild(praiseInp);
+            admBox.appendChild(praiseBtn);
+
+            var isBanned = (targetUser.banUntil === -1 || targetUser.banUntil > Date.now());
+            if (isBanned) {
+                var unban = makeEl('button', 'btn-add', 'Снять бан (' + targetUser.banReason + ')');
+                unban.onclick = function() {
+                    targetUser.banUntil = 0;
+                    targetUser.banReason = '';
+                    localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                    openProfile(targetUser.name);
+                };
+                admBox.appendChild(unban);
+            } else {
+                var bGrid = makeEl('div', 'ban-grid');
+                var f1 = makeEl('div', 'ban-field', 'Лет (0-20)');
+                var iY = makeEl('input'); iY.type = 'number'; iY.min = 0; iY.max = 20; iY.value = 0; f1.appendChild(iY);
+                var f2 = makeEl('div', 'ban-field', 'Месяцев');
+                var iM = makeEl('input'); iM.type = 'number'; iM.min = 0; iM.max = 12; iM.value = 0; f2.appendChild(iM);
+                var f3 = makeEl('div', 'ban-field', 'Дней');
+                var iD = makeEl('input'); iD.type = 'number'; iD.min = 0; iD.max = 365; iD.value = 1; f3.appendChild(iD);
+                var f4 = makeEl('div', 'ban-field', 'Часов');
+                var iH = makeEl('input'); iH.type = 'number'; iH.min = 0; iH.max = 24; iH.value = 0; f4.appendChild(iH);
+                bGrid.appendChild(f1); bGrid.appendChild(f2); bGrid.appendChild(f3); bGrid.appendChild(f4);
+                admBox.appendChild(bGrid);
+
+                var bReason = makeEl('input');
+                bReason.type = 'text';
+                bReason.placeholder = 'Причина бана...';
+                admBox.appendChild(bReason);
+
+                var bRow = makeEl('div');
+                bRow.style.display = 'flex';
+                bRow.style.gap = '6px';
+                var bBtn = makeEl('button', 'btn-del', 'Забанить на срок');
+                bBtn.onclick = function() {
+                    var ms = (((parseInt(iY.value)||0)*365 + (parseInt(iM.value)||0)*30 + (parseInt(iD.value)||0))*24 + (parseInt(iH.value)||0))*3600000;
+                    if (ms <= 0) { alert('Укажите срок!'); return; }
+                    targetUser.banUntil = Date.now() + ms;
+                    targetUser.banReason = bReason.value.trim() || 'Нарушение правил';
+                    localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                    openProfile(targetUser.name);
+                };
+                var pBtn = makeEl('button', 'btn-del', 'Навсегда');
+                pBtn.style.background = '#6c5ce7';
+                pBtn.onclick = function() {
+                    targetUser.banUntil = -1;
+                    targetUser.banReason = bReason.value.trim() || 'Перманентный бан';
+                    localStorage.setItem('mc_users_v12', JSON.stringify(users));
+                    openProfile(targetUser.name);
+                };
+                bRow.appendChild(bBtn);
+                bRow.appendChild(pBtn);
+                admBox.appendChild(bRow);
+            }
+            card.appendChild(admBox);
+        }
+
+        var secUserMods = makeEl('div', 'detail-section');
+        secUserMods.appendChild(makeEl('h3', '', 'Выложенные моды (' + userMods.length + ')'));
+        if (userMods.length === 0) {
+            secUserMods.appendChild(makeEl('p', '', 'Пока нет опубликованных модов.'));
+        } else {
+            for (var um = 0; um < userMods.length; um++) {
+                (function(mItem) {
+                    var row = makeEl('div', 'log-card', '[' + mItem.game + '] ' + mItem.title + ' (📥 ' + (mItem.downloads||0) + ' • ❤️ ' + (mItem.likes||0) + ')');
+                    row.style.cursor = 'pointer';
+                    row.onclick = function() { openDetail(mItem.id); };
+                    secUserMods.appendChild(row);
+                })(userMods[um]);
+            }
+        }
+        card.appendChild(secUserMods);
+        box.appendChild(card);
+    }
+
+    function searchPlayerProfile() {
+        var nick = document.getElementById('quickNickSearch').value.trim();
+        if (nick) openProfile(nick);
+    }
+    function admGoProfile() {
+        var nick = document.getElementById('admSearchNick').value.trim();
+        if (nick) { closeModal('adminModal'); openProfile(nick); }
+    }
+
+    function openDonate() {
+        document.getElementById('donateDescText').textContent = settings.donateText;
+        var btn = document.getElementById('donateLinkBtn');
+        if (settings.donateUrl) { btn.href = settings.donateUrl; btn.style.display = 'block'; }
+        else { btn.style.display = 'none'; }
+        document.getElementById('donateModal').style.display = 'flex';
+    }
+    function openReviewModal() {
+        document.getElementById('revAuthor').value = currentUser ? currentUser.name : '';
+        document.getElementById('reviewModal').style.display = 'flex';
+    }
+    function submitSiteReview() {
+        var author = document.getElementById('revAuthor').value.trim() || 'Игрок';
+        var txt = document.getElementById('revText').value.trim();
+        if (!txt) { alert('Введите текст!'); return; }
+        var bad = checkProfanity(txt) || checkProfanity(author);
+        if (bad) {
+            logViolation(currentUser ? currentUser.name : author, currentUser ? currentUser.email : '—', 'Отзыв о сайте', txt, bad);
+            alert('Отзыв отклонен фильтром безопасности.');
+            return;
+        }
+        siteReviews.unshift({ author: author, text: txt, date: new Date().toLocaleDateString('ru-RU') });
+        localStorage.setItem('mc_rev_v12', JSON.stringify(siteReviews));
+        document.getElementById('revText').value = '';
+        closeModal('reviewModal');
+        renderReviews();
+    }
+    function renderReviews() {
+        var box = document.getElementById('siteReviewsList');
+        box.innerHTML = '';
+        if (siteReviews.length === 0) {
+            box.appendChild(makeEl('p', '', 'Отзывов пока нет.'));
+            box.firstChild.style.fontSize = '12px';
+            box.firstChild.style.color = '#8b949e';
+            return;
+        }
+        for (var i = 0; i < siteReviews.length; i++) {
+            var item = makeEl('div', 'review-item');
+            var top = makeEl('div', '', siteReviews[i].author + ' • ' + siteReviews[i].date);
+            top.style.color = '#00b894';
+            top.style.fontWeight = '700';
+            item.appendChild(top);
+            item.appendChild(makeEl('div', '', siteReviews[i].text));
+            box.appendChild(item);
+        }
+    }
+
+    function openReport(defaultTopic) {
+        document.getElementById('repSender').value = currentUser ? currentUser.name : '';
+        if (defaultTopic) document.getElementById('repTopic').value = defaultTopic;
+        document.getElementById('reportModal').style.display = 'flex';
+    }
+    function submitReport() {
+        var sender = document.getElementById('repSender').value.trim() || 'Аноним';
+        var topic = document.getElementById('repTopic').value;
+        var txt = document.getElementById('repText').value.trim();
+        if (!txt) { alert('Опишите проблему!'); return; }
+        reports.unshift({ sender: sender, topic: topic, text: txt, date: new Date().toLocaleString('ru-RU') });
+        localStorage.setItem('mc_rep_v12', JSON.stringify(reports));
+        document.getElementById('repText').value = '';
+        closeModal('reportModal');
+        alert('Обращение отправлено!');
+    }
+
+    function openAdminPanel() {
+        var pending = mods.filter(function(m) { return m.status === 'pending'; });
+        document.getElementById('modQueueCount').textContent = pending.length;
+        document.getElementById('matCount').textContent = matLogs.length;
+        document.getElementById('repCount').textContent = reports.length;
+        document.getElementById('setAdTitle').value = settings.adTitle || '';
+        document.getElementById('setAdImg').value = settings.adImg || '';
+        document.getElementById('setAdDesc').value = settings.adDesc || '';
+        document.getElementById('setAdUrl').value = settings.adUrl || '';
+        document.getElementById('setDonateText').value = settings.donateText;
+        document.getElementById('setDonateUrl').value = settings.donateUrl;
+        document.getElementById('setTrustedDomains').value = settings.trustedDomains;
+        document.getElementById('setBadWords').value = settings.extraBadWords;
+        switchAdminTab('mod');
+        document.getElementById('adminModal').style.display = 'flex';
+    }
+    function switchAdminTab(tab) {
+        document.getElementById('admTabMod').classList.toggle('active', tab === 'mod');
+        document.getElementById('admTabUsers').classList.toggle('active', tab === 'users');
+        document.getElementById('admTabMat').classList.toggle('active', tab === 'mat');
+        document.getElementById('admTabRep').classList.toggle('active', tab === 'rep');
+        document.getElementById('admTabSet').classList.toggle('active', tab === 'set');
+        document.getElementById('admModBox').style.display = (tab === 'mod') ? 'block' : 'none';
+        document.getElementById('admUsersBox').style.display = (tab === 'users') ? 'flex' : 'none';
+        document.getElementById('admMatBox').style.display = (tab === 'mat') ? 'block' : 'none';
+        document.getElementById('admRepBox').style.display = (tab === 'rep') ? 'block' : 'none';
+        document.getElementById('admSetBox').style.display = (tab === 'set') ? 'flex' : 'none';
+        if (tab === 'mod') renderModQueue();
+        if (tab === 'mat') renderMatLogs();
+        if (tab === 'rep') renderReportsList();
+    }
+    function renderModQueue() {
+        var box = document.getElementById('admModBox');
+        box.innerHTML = '';
+        var pending = mods.filter(function(m) { return m.status === 'pending'; });
+        if (pending.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Очередь проверки пуста.')); return; }
+        for (var i = 0; i < pending.length; i++) {
+            (function(m) {
+                var c = makeEl('div', 'log-card');
+                c.appendChild(makeEl('div', '', '[' + m.game + '] ' + m.title + ' — Автор: ' + m.author));
+                for (var f = 0; f < m.files.length; f++) { c.appendChild(makeEl('div', '', 'Ссылка: ' + m.files[f].url)); }
+                var row = makeEl('div');
+                row.style.display = 'flex';
+                row.style.gap = '6px';
+                row.style.marginTop = '6px';
+                var okBtn = makeEl('button', 'btn-add', '✅ Одобрить');
+                okBtn.onclick = function() {
+                    m.status = 'approved';
+                    localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+                    openAdminPanel();
+                    renderMods();
+                };
+                var noBtn = makeEl('button', 'btn-del', '🗑 Отклонить');
+                noBtn.onclick = function() {
+                    var idx = mods.indexOf(m);
+                    if (idx !== -1) mods.splice(idx, 1);
+                    localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+                    openAdminPanel();
+                    renderMods();
+                };
+                row.appendChild(okBtn);
+                row.appendChild(noBtn);
+                c.appendChild(row);
+                box.appendChild(c);
+            })(pending[i]);
+        }
+    }
+    function renderMatLogs() {
+        var box = document.getElementById('admMatBox');
+        box.innerHTML = '';
+        if (matLogs.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Нарушений нет.')); return; }
+        for (var i = 0; i < matLogs.length; i++) {
+            (function(log) {
+                var c = makeEl('div', 'log-card');
+                c.appendChild(makeEl('div', '', '🚨 ' + log.date + ' • ' + log.place));
+                c.appendChild(makeEl('div', '', 'Игрок: ' + log.nick + ' | Почта: ' + log.email));
+                c.appendChild(makeEl('div', '', 'Текст: «' + log.text + '»'));
+                var goBtn = makeEl('button', 'btn-del', 'Профиль / Бан');
+                goBtn.style.marginTop = '6px';
+                goBtn.onclick = function() { closeModal('adminModal'); openProfile(log.nick); };
+                c.appendChild(goBtn);
+                box.appendChild(c);
+            })(matLogs[i]);
+        }
+    }
+    function renderReportsList() {
+        var box = document.getElementById('admRepBox');
+        box.innerHTML = '';
+        if (reports.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Жалоб нет.')); return; }
+        for (var i = 0; i < reports.length; i++) {
+            var r = reports[i];
+            var c = makeEl('div', 'log-card');
+            c.appendChild(makeEl('div', '', '📩 ' + r.date + ' • ' + r.topic + ' (От: ' + r.sender + ')'));
+            c.appendChild(makeEl('div', '', r.text));
+            box.appendChild(c);
+        }
+    }
+    function saveAdminSettings() {
+        settings.adTitle = document.getElementById('setAdTitle').value.trim();
+        settings.adImg = document.getElementById('setAdImg').value.trim();
+        settings.adDesc = document.getElementById('setAdDesc').value.trim();
+        settings.adUrl = document.getElementById('setAdUrl').value.trim();
+        settings.donateText = document.getElementById('setDonateText').value.trim();
+        settings.donateUrl = document.getElementById('setDonateUrl').value.trim();
+        settings.trustedDomains = document.getElementById('setTrustedDomains').value.trim();
+        settings.extraBadWords = document.getElementById('setBadWords').value.trim();
+        localStorage.setItem('mc_set_v12', JSON.stringify(settings));
+        renderAdSlot();
+        alert('Настройки и реклама сохранены!');
+    }
+    function setGame(g, btn) {
+        currentGame = g;
+        var chips = document.querySelectorAll('.game-chip');
+        for (var i = 0; i < chips.length; i++) { chips[i].classList.remove('active'); }
+        btn.classList.add('active');
+        showFeed();
+        renderMods();
+    }
+    function setTopic(topic, btn) {
+        currentTopic = topic;
+        var tags = document.querySelectorAll('.topic-tag');
+        for (var i = 0; i < tags.length; i++) { tags[i].classList.remove('active'); }
+        btn.classList.add('active');
+        renderMods();
+    }
+    function showFeed() {
+        document.getElementById('detailContainer').style.display = 'none';
+        document.getElementById('modsGrid').style.display = 'flex';
+        document.getElementById('filterBar').style.display = 'flex';
+    }
+
+    function toggleLike(modId) {
+        var mod = null;
+        for (var i = 0; i < mods.length; i++) { if (mods[i].id === modId) { mod = mods[i]; break; } }
+        if (!mod) return;
+        if (!mod.likedBy) mod.likedBy = new Array();
+        var who = currentUser ? currentUser.name : 'guest_local';
+        var pos = mod.likedBy.indexOf(who);
+        if (pos === -1) { mod.likedBy.push(who); mod.likes = (mod.likes || 0) + 1; }
+        else { mod.likedBy.splice(pos, 1); mod.likes = Math.max(0, (mod.likes || 1) - 1); }
+        localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+        renderMods();
+    }
+    function countDownload(modId) {
+        for (var i = 0; i < mods.length; i++) {
+            if (mods[i].id === modId) {
+                mods[i].downloads = (mods[i].downloads || 0) + 1;
+                localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+                break;
+            }
+        }
+    }
+    function startGuestDownload(btn, url, modId) {
+        if (btn.getAttribute('data-busy') === '1') return;
+        btn.setAttribute('data-busy', '1');
+        var sec = 15;
+        btn.style.background = '#636e72';
+        btn.textContent = sec + ' сек...';
+        var timer = setInterval(function() {
+            sec--;
+            if (sec > 0) { btn.textContent = sec + ' сек...'; }
+            else {
+                clearInterval(timer);
+                btn.style.background = '#00b894';
+                btn.textContent = 'Скачать';
+                btn.removeAttribute('data-busy');
+                countDownload(modId);
+                window.open(url, '_blank');
+            }
+        }, 1000);
+    }
+
+    function openDetail(modId, filterLoader) {
+        var index = -1;
+        for (var i = 0; i < mods.length; i++) { if (mods[i].id === modId) { index = i; break; } }
+        if (index === -1) return;
+        var mod = mods[index];
+        if (!mod.comments) mod.comments = new Array();
+        var activeLdr = filterLoader || 'all';
+
+        document.getElementById('modsGrid').style.display = 'none';
+        document.getElementById('filterBar').style.display = 'none';
+        var box = document.getElementById('detailContainer');
+        box.innerHTML = '';
+        box.style.display = 'flex';
+
+        var card = makeEl('div', 'detail-view');
+        card.style.display = 'flex';
+        var topActions = makeEl('div');
+        topActions.style.display = 'flex';
+        topActions.style.justifyContent = 'space-between';
+
+        var backBtn = makeEl('button', 'btn-back', '← Назад в каталог');
+        backBtn.onclick = showFeed;
+        topActions.appendChild(backBtn);
+
+        if (currentUser && (currentUser.role === 'owner' || currentUser.name === mod.author)) {
+            var delBtn = makeEl('button', 'btn-del', '🗑 Удалить');
+            delBtn.onclick = function() {
+                if (confirm('Удалить этот мод?')) {
+                    mods.splice(index, 1);
+                    localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+                    showFeed();
+                    renderMods();
+                }
+            };
+            topActions.appendChild(delBtn);
+        }
+        card.appendChild(topActions);
+        card.appendChild(makeEl('h2', '', mod.title));
+
+        var authorObj = users.filter(function(u) { return u.name === mod.author; })[0];
+        var metaLine = makeEl('div', 'author-link', '👤 Автор: ' + mod.author + (authorObj && authorObj.verified ? ' ☑️' : '') + '  •  📥 ' + (mod.downloads || 0) + '  •  ❤️ ' + (mod.likes || 0));
+        metaLine.onclick = function() { openProfile(mod.author); };
+        card.appendChild(metaLine);
+
+        var badges = makeEl('div', 'badges');
+        badges.appendChild(makeEl('span', 'badge b-game', mod.game));
+        badges.appendChild(makeEl('span', 'badge b-ver', mod.version));
+        badges.appendChild(makeEl('span', 'badge b-load', mod.loader));
+        badges.appendChild(makeEl('span', 'badge b-topic', mod.topic));
+        card.appendChild(badges);
+
+        card.appendChild(makeEl('div', 'shield-badge', '🛡️ Проверено системой безопасности MCBASE'));
+
+        var secDesc = makeEl('div', 'detail-section');
+        secDesc.appendChild(makeEl('h3', '', 'Описание'));
+        secDesc.appendChild(makeEl('p', '', mod.desc || 'Описание не добавлено.'));
+        card.appendChild(secDesc);
+
+        var secScreens = makeEl('div', 'detail-section');
+        secScreens.appendChild(makeEl('h3', '', 'Скриншоты'));
+        if (mod.screens && mod.screens.length > 0) {
+            var sGrid = makeEl('div', 'screens-grid');
+            for (var s = 0; s < mod.screens.length; s++) {
+                var img = makeEl('img');
+                img.src = mod.screens[s];
+                sGrid.appendChild(img);
+            }
+            secScreens.appendChild(sGrid);
+        } else {
+            secScreens.appendChild(makeEl('p', '', 'Скриншоты не добавлены.'));
+        }
+        card.appendChild(secScreens);
+
+        var secInst = makeEl('div', 'detail-section');
+        secInst.appendChild(makeEl('h3', '', 'Как установить ' + mod.title));
+        var defInst = (mod.game === 'Minecraft Bedrock')
+            ? '1. Скачай файл (.mcaddon / .mcpack)\n2. Открой скачанный файл — он сам импортируется в Minecraft\n3. Активируй набор в настройках мира'
+            : '1. Скачай файл мода ниже\n2. Помести файл в папку модов игры (.minecraft/mods для Java)\n3. Запусти игру';
+        secInst.appendChild(makeEl('div', 'install-box', mod.install || defInst));
+        card.appendChild(secInst);
+
+        var secVer = makeEl('div', 'detail-section');
+        secVer.appendChild(makeEl('h3', '', 'Скачать ' + mod.title));
+        var table = makeEl('table', 'ver-table');
+        var thead = makeEl('tr');
+        thead.appendChild(makeEl('th', '', 'Версия и формат'));
+        thead.appendChild(makeEl('th', '', 'Размер'));
+        thead.appendChild(makeEl('th', '', 'Дата'));
+        thead.appendChild(makeEl('th', '', 'Файл'));
+        table.appendChild(thead);
+
+        var filesList = mod.files || new Array();
+        for (var f = 0; f < filesList.length; f++) {
+            (function(fileObj) {
+                var tr = makeEl('tr');
+                tr.appendChild(makeEl('td', '', fileObj.ver + ' (' + fileObj.loader + ')'));
+                tr.appendChild(makeEl('td', '', fileObj.size));
+                tr.appendChild(makeEl('td', '', fileObj.date));
+                var tdBtn = makeEl('td');
+
+                if (currentUser) {
+                    var dl = makeEl('a', 'btn-dl-sm', 'Скачать');
+                    dl.href = fileObj.url;
+                    dl.target = '_blank';
+                    dl.onclick = function() { countDownload(modId); };
+                    tdBtn.appendChild(dl);
+                } else {
+                    var waitBtn = makeEl('button', 'btn-dl-sm', 'Скачать (15 сек)');
+                    waitBtn.style.border = 'none';
+                    waitBtn.style.cursor = 'pointer';
+                    waitBtn.onclick = function() { startGuestDownload(waitBtn, fileObj.url, modId); };
+                    tdBtn.appendChild(waitBtn);
+                }
+                tr.appendChild(tdBtn);
+                table.appendChild(tr);
+            })(filesList[f]);
+        }
+        secVer.appendChild(table);
+        card.appendChild(secVer);
+
+        var secCom = makeEl('div', 'detail-section');
+        secCom.appendChild(makeEl('h3', '', 'Комментарии (' + mod.comments.length + ')'));
+        for (var c = 0; c < mod.comments.length; c++) {
+            (function(comObj) {
+                var cItem = makeEl('div', 'comment-item');
+                var cAuth = makeEl('div', 'comment-author', comObj.author);
+                cAuth.onclick = function() { openProfile(comObj.author); };
+                cItem.appendChild(cAuth);
+                cItem.appendChild(makeEl('div', 'comment-text', comObj.text));
+                secCom.appendChild(cItem);
+            })(mod.comments[c]);
+        }
+
+        if (currentUser) {
+            var form = makeEl('div', 'comment-form');
+            var input = makeEl('textarea');
+            input.rows = 2;
+            input.placeholder = 'Комментарий от ' + currentUser.name + '...';
+            var sendBtn = makeEl('button', 'btn-open', 'Отправить');
+            sendBtn.style.alignSelf = 'flex-start';
+            sendBtn.onclick = function() {
+                if (currentUser.role !== 'owner' && checkUserBan(currentUser)) return;
+                var txt = input.value.trim();
+                if (!txt) return;
+                var bad = checkProfanity(txt);
+                if (bad) {
+                    logViolation(currentUser.name, currentUser.email, 'Комментарий к «' + mod.title + '»', txt, bad);
+                    alert('Комментарий отклонен фильтром безопасности.');
+                    return;
+                }
+                mod.comments.push({ author: currentUser.name, text: txt });
+                localStorage.setItem('mc_mods_v12', JSON.stringify(mods));
+                openDetail(modId, activeLdr);
+            };
+            form.appendChild(input);
+            form.appendChild(sendBtn);
+            secCom.appendChild(form);
+        } else {
+            secCom.appendChild(makeEl('div', 'guest-notice', 'Войдите в аккаунт, чтобы писать комментарии.'));
+        }
+        card.appendChild(secCom);
+        box.appendChild(card);
+    }
+
+    function renderMods() {
+        var query = document.getElementById('searchInput').value.toLowerCase();
+        var ver = document.getElementById('versionFilter').value;
+        var loader = document.getElementById('loaderFilter').value;
+        var sortMode = document.getElementById('sortFilter').value;
+        var grid = document.getElementById('modsGrid');
+        grid.innerHTML = '';
+
+        var list = mods.filter(function(m) { return m.status !== 'pending'; });
+        if (sortMode === 'downloads') list.sort(function(a, b) { return (b.downloads || 0) - (a.downloads || 0); });
+        else if (sortMode === 'likes') list.sort(function(a, b) { return (b.likes || 0) - (a.likes || 0); });
+
+        var count = 0;
+        var who = currentUser ? currentUser.name : 'guest_local';
+        for (var i = 0; i < list.length; i++) {
+            (function(mod) {
+                var matchGame = (currentGame === 'all' || mod.game === currentGame);
+                var matchQuery = mod.title.toLowerCase().indexOf(query) !== -1 || mod.desc.toLowerCase().indexOf(query) !== -1;
+                var matchVer = (ver === 'all' || mod.version === ver);
+                var matchLoader = (loader === 'all' || mod.loader === loader);
+                var matchTopic = (currentTopic === 'all' || mod.topic === currentTopic);
+
+                if (matchGame && matchQuery && matchVer && matchLoader && matchTopic) {
+                    count++;
+                    var card = makeEl('div', 'post-card');
+                    var top = makeEl('div', 'post-top');
+
+                    var titleBox = makeEl('div');
+                    var title = makeEl('div', 'post-title', mod.title);
+                    title.onclick = function() { openDetail(mod.id); };
+                    var authorObj = users.filter(function(u) { return u.name === mod.author; })[0];
+                    var authorMeta = makeEl('div', 'author-link', '👤 ' + mod.author + (authorObj && authorObj.verified ? ' ☑️' : ''));
+                    authorMeta.onclick = function() { openProfile(mod.author); };
+                    titleBox.appendChild(title);
+                    titleBox.appendChild(authorMeta);
+                    top.appendChild(titleBox);
+
+                    var badges = makeEl('div', 'badges');
+                    badges.appendChild(makeEl('span', 'badge b-game', mod.game));
+                    badges.appendChild(makeEl('span', 'badge b-ver', mod.version));
+                    badges.appendChild(makeEl('span', 'badge b-load', mod.loader));
+                    badges.appendChild(makeEl('span', 'badge b-topic', mod.topic));
+                    top.appendChild(badges);
+                    card.appendChild(top);
+
+                    if (mod.screens && mod.screens.length > 0) {
+                        var pic = makeEl('img', 'post-img');
+                        pic.src = mod.screens[0];
+                        pic.onclick = function() { openDetail(mod.id); };
+                        card.appendChild(pic);
+                    } else {
+                        var ph = makeEl('div', 'post-placeholder', '📦');
+                        ph.onclick = function() { openDetail(mod.id); };
+                        card.appendChild(ph);
+                    }
+
+                    var body = makeEl('div', 'post-body');
+                    body.appendChild(makeEl('p', 'post-desc', mod.desc));
+
+                    var actions = makeEl('div', 'card-actions');
+                    var stats = makeEl('div', 'stats-bar');
+                    var isLiked = mod.likedBy && mod.likedBy.indexOf(who) !== -1;
+                    var likeBtn = makeEl('button', 'btn-like' + (isLiked ? ' liked' : ''), '❤️ ' + (mod.likes || 0));
+                    likeBtn.onclick = function() { toggleLike(mod.id); };
+                    stats.appendChild(likeBtn);
+                    stats.appendChild(makeEl('span', '', '📥 ' + (mod.downloads || 0)));
+
+                    var btn = makeEl('button', 'btn-open', 'Подробнее и скачать');
+                    btn.onclick = function() { openDetail(mod.id); };
+
+                    actions.appendChild(stats);
+                    actions.appendChild(btn);
+                    body.appendChild(actions);
+                    card.appendChild(body);
+                    grid.appendChild(card);
+                }
+            })(list[i]);
+        }
+
+        if (count === 0) {
+            grid.appendChild(makeEl('div', 'empty-state', 'В этом разделе пока пусто. Нажмите «+ Добавить мод», чтобы стать первым!'));
+        }
+    }
+
+    updateHeader();
+    renderAdSlot();
+    renderReviews();
+    renderMods();
+</script>
+</body>
+</html>
