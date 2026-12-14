@@ -534,7 +534,16 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             box.appendChild(authBtn);
         }
     }
-    function isTrustedUrl(url) {
+    function isTrustedUrl(url) {                localStorage.setItem('mc_user_v14', JSON.stringify(currentUser));
+                closeModal('authModal');
+                updateHeader();
+                showFeed();
+                return;
+            }
+        }
+        alert('Неверные данные!');
+    }
+
         if (!url || url === '#') return true;
         var low = url.toLowerCase();
         for (var e = 0; e < dangerExt.length; e++) {
