@@ -187,10 +187,17 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         <select id="mTopic"></select>
         <textarea id="mDesc" rows="2" placeholder="Описание мода..."></textarea>
         <textarea id="mInstall" rows="2" placeholder="Инструкция по установке..."></textarea>
-        <label style="font-size:12px; color:#00b894; font-weight:700;">📦 Загрузить файл мода с ПК / телефона (.jar, .zip, .rar, .mcaddon, .mcpack):</label>
-        <input type="file" id="mModFile" onchange="handleModFileUpload(this)">
-        <div id="modFileStatus" style="font-size:12px; color:#8b949e;"></div>
-        <input type="text" id="mFileUrl" placeholder="Или запасная ссылка на облако (если файл больше 5 МБ)">
+        <div class="auth-tabs" style="margin-top:4px;">
+            <button type="button" class="auth-tab active" id="tabUploadFile" onclick="switchModSource('file')">📦 Загрузить файл</button>
+            <button type="button" class="auth-tab" id="tabUploadLink" onclick="switchModSource('link')">🔗 Указать ссылку</button>
+        </div>
+        <div id="modSourceFileBox" style="display:flex; flex-direction:column; gap:6px;">
+            <input type="file" id="mModFile" onchange="handleModFileUpload(this)">
+            <div id="modFileStatus" style="font-size:12px; color:#8b949e;"></div>
+        </div>
+        <div id="modSourceLinkBox" style="display:none; flex-direction:column; gap:6px;">
+            <input type="text" id="mFileUrl" placeholder="Вставьте прямую ссылку на файл (Modrinth, Яндекс.Диск и др.)">
+        </div>
         <label style="font-size:12px; color:#8b949e;">📷 Выбрать скриншоты с ПК / из галереи:</label>
         <input type="file" id="mFileScreens" accept="image/*" multiple onchange="handleScreenFiles(this)">
         <div class="preview-strip" id="screenPreviewStrip"></div>
@@ -294,6 +301,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         </div>
     </div>
 </div>
+
 <div class="modal" id="bannedModal">
     <div class="modal-content" style="border-color:#d63031;">
         <h3 style="color:#ff7675;">🚫 Ваш аккаунт заблокирован</h3>
@@ -348,15 +356,16 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
     <button class="btn-auth" style="padding:4px 10px; font-size:12px;" onclick="openReport('Жалоба на мод / сайт')">⚠️ Пожаловаться / Поддержка</button>
     <button class="btn-sys" onclick="sysAccess()">SYS_ROOT</button>
 </footer>
+
 <script>
     var SECRET_PIN = "7777";
-    var mods = JSON.parse(localStorage.getItem('mc_mods_v14')) || new Array();
-    var users = JSON.parse(localStorage.getItem('mc_users_v14')) || new Array();
-    var matLogs = JSON.parse(localStorage.getItem('mc_mat_v14')) || new Array();
-    var reports = JSON.parse(localStorage.getItem('mc_rep_v14')) || new Array();
-    var siteReviews = JSON.parse(localStorage.getItem('mc_rev_v14')) || new Array();
-    var siteQuestions = JSON.parse(localStorage.getItem('mc_q_v14')) || new Array();
-    var settings = JSON.parse(localStorage.getItem('mc_set_v14')) || {
+    var mods = JSON.parse(localStorage.getItem('mc_mods_v15')) || new Array();
+    var users = JSON.parse(localStorage.getItem('mc_users_v15')) || new Array();
+    var matLogs = JSON.parse(localStorage.getItem('mc_mat_v15')) || new Array();
+    var reports = JSON.parse(localStorage.getItem('mc_rep_v15')) || new Array();
+    var siteReviews = JSON.parse(localStorage.getItem('mc_rev_v15')) || new Array();
+    var siteQuestions = JSON.parse(localStorage.getItem('mc_q_v15')) || new Array();
+    var settings = JSON.parse(localStorage.getItem('mc_set_v15')) || {
         adTitle: "Место для вашей рекламы",
         adImg: "",
         adDesc: "Разместите здесь баннер вашего сервера, канала или проекта!",
@@ -367,13 +376,14 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         extraBadWords: ""
     };
 
-    var currentUser = JSON.parse(localStorage.getItem('mc_user_v14')) || null;
-    var isAdminActive = (localStorage.getItem('mc_admin_v14') === '1');
+    var currentUser = JSON.parse(localStorage.getItem('mc_user_v15')) || null;
+    var isAdminActive = (localStorage.getItem('mc_admin_v15') === '1');
     var currentGame = 'all';
     var currentTopic = 'all';
     var isHuman = false;
     var uploadedScreens = new Array();
     var uploadedModData = null;
+    var modSourceMode = 'file';
 
     var gameConfigs = {
         'all': {
@@ -416,7 +426,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
     var baseBadWords = ['лох','сука','блять','бля','хуй','пизд','ебат','ебан','мудак','дебил','даун','пидор','гандон','шлюх','чмо','уебок','fuck','bitch','shit','asshole','dick','cunt','nigger','faggot','whore','slut'];
     var reservedNicks = ['владелец', 'admin', 'админ', 'администратор', 'moderator', 'модератор', 'owner', 'sys_root'];
     var dangerExt = ['.exe','.bat','.cmd','.scr','.vbs','.msi','.ps1','.apk'];
-
     function normalizeText(str) {
         var map = {'a':'а','e':'е','o':'о','p':'р','c':'с','y':'у','x':'х','k':'к','m':'м','h':'н','b':'в','t':'т','0':'о','3':'з','4':'ч','6':'б','@':'а'};
         var s = str.toLowerCase();
@@ -451,7 +460,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
 
     function logViolation(nick, email, place, text, word) {
         matLogs.unshift({ nick: nick || 'Гость', email: email || '—', place: place, text: text, word: word, date: new Date().toLocaleString('ru-RU') });
-        localStorage.setItem('mc_mat_v14', JSON.stringify(matLogs));
+        localStorage.setItem('mc_mat_v15', JSON.stringify(matLogs));
     }
 
     function makeEl(tag, className, text) {
@@ -467,7 +476,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var pin = prompt("ACCESS KEY:");
         if (pin === SECRET_PIN) {
             isAdminActive = true;
-            localStorage.setItem('mc_admin_v14', '1');
+            localStorage.setItem('mc_admin_v15', '1');
             updateHeader();
             showFeed();
             renderMods();
@@ -478,7 +487,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
 
     function exitAdminMode() {
         isAdminActive = false;
-        localStorage.removeItem('mc_admin_v14');
+        localStorage.removeItem('mc_admin_v15');
         closeModal('adminModal');
         updateHeader();
         showFeed();
@@ -495,7 +504,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         box.innerHTML = '<svg viewBox="0 0 24 24" width="68%" height="68%" fill="#8b949e"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>';
         return box;
     }
-
     function updateHeader() {
         var box = document.getElementById('headerActions');
         box.innerHTML = '';
@@ -519,7 +527,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             var outBtn = makeEl('button', 'btn-auth', 'Выйти');
             outBtn.onclick = function() {
                 currentUser = null;
-                localStorage.removeItem('mc_user_v14');
+                localStorage.removeItem('mc_user_v15');
                 updateHeader();
                 showFeed();
             };
@@ -534,7 +542,222 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             box.appendChild(authBtn);
         }
     }
-    function isTrustedUrl(url) {                localStorage.setItem('mc_user_v14', JSON.stringify(currentUser));
+
+    function updateFilterUI() {
+        var cfg = gameConfigs[currentGame] || gameConfigs['all'];
+        var vSel = document.getElementById('versionFilter');
+        var lSel = document.getElementById('loaderFilter');
+        var tBar = document.getElementById('topicsBar');
+
+        vSel.innerHTML = '<option value="all">Все версии</option>';
+        for (var i = 0; i < cfg.versions.length; i++) {
+            vSel.appendChild(makeEl('option', '', cfg.versions[i])).value = cfg.versions[i];
+        }
+
+        lSel.innerHTML = '<option value="all">Любой формат / ядро</option>';
+        for (var j = 0; j < cfg.loaders.length; j++) {
+            lSel.appendChild(makeEl('option', '', cfg.loaders[j])).value = cfg.loaders[j];
+        }
+
+        tBar.innerHTML = '';
+        var allTag = makeEl('button', 'topic-tag' + (currentTopic === 'all' ? ' active' : ''), 'Все');
+        allTag.onclick = function() { setTopic('all', allTag); };
+        tBar.appendChild(allTag);
+
+        for (var k = 0; k < cfg.topics.length; k++) {
+            (function(topName) {
+                var btn = makeEl('button', 'topic-tag' + (currentTopic === topName ? ' active' : ''), topName);
+                btn.onclick = function() { setTopic(topName, btn); };
+                tBar.appendChild(btn);
+            })(cfg.topics[k]);
+        }
+    }
+
+    function updateAddModalOptions() {
+        var g = document.getElementById('mGame').value;
+        var cfg = gameConfigs[g] || gameConfigs['Minecraft Java'];
+        var vSel = document.getElementById('mVersion');
+        var lSel = document.getElementById('mLoader');
+        var tSel = document.getElementById('mTopic');
+        vSel.innerHTML = '';
+        lSel.innerHTML = '';
+        tSel.innerHTML = '';
+        for (var i = 0; i < cfg.versions.length; i++) { vSel.appendChild(makeEl('option', '', cfg.versions[i])).value = cfg.versions[i]; }
+        for (var j = 0; j < cfg.loaders.length; j++) { lSel.appendChild(makeEl('option', '', cfg.loaders[j])).value = cfg.loaders[j]; }
+        for (var k = 0; k < cfg.topics.length; k++) { tSel.appendChild(makeEl('option', '', cfg.topics[k])).value = cfg.topics[k]; }
+    }
+    function switchModSource(mode) {
+        modSourceMode = mode;
+        document.getElementById('tabUploadFile').classList.toggle('active', mode === 'file');
+        document.getElementById('tabUploadLink').classList.toggle('active', mode === 'link');
+        document.getElementById('modSourceFileBox').style.display = (mode === 'file') ? 'flex' : 'none';
+        document.getElementById('modSourceLinkBox').style.display = (mode === 'link') ? 'flex' : 'none';
+    }
+
+    function openAddModal() {
+        if (!currentUser && !isAdminActive) { openAuth(); return; }
+        uploadedScreens = new Array();
+        uploadedModData = null;
+        document.getElementById('screenPreviewStrip').innerHTML = '';
+        document.getElementById('modFileStatus').textContent = '';
+        document.getElementById('mModFile').value = '';
+        document.getElementById('mFileUrl').value = '';
+        switchModSource('file');
+        updateAddModalOptions();
+        document.getElementById('addModal').style.display = 'flex';
+    }
+
+    function handleModFileUpload(input) {
+        var file = input.files[0];
+        var st = document.getElementById('modFileStatus');
+        if (!file) { uploadedModData = null; st.textContent = ''; return; }
+        var lowName = file.name.toLowerCase();
+        for (var e = 0; e < dangerExt.length; e++) {
+            if (lowName.endsWith(dangerExt[e])) {
+                alert('🛡️ Антивирус MCBASE: запрещённый опасный формат файла (' + dangerExt[e] + ')!');
+                input.value = '';
+                uploadedModData = null;
+                return;
+            }
+        }
+        var sizeMb = (file.size / (1024 * 1024)).toFixed(2) + ' МБ';
+        if (file.size > 4.5 * 1024 * 1024) {
+            st.style.color = '#fab1a0';
+            st.textContent = '⚠️ Файл ' + file.name + ' (' + sizeMb + ') слишком большой для прямой загрузки. Переключитесь на «🔗 Указать ссылку».';
+            uploadedModData = null;
+            return;
+        }
+        st.style.color = '#00b894';
+        st.textContent = '⏳ Чтение файла ' + file.name + ' (' + sizeMb + ')...';
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+            uploadedModData = { name: file.name, size: sizeMb, dataUrl: ev.target.result };
+            st.textContent = '✅ Файл готов: ' + file.name + ' (' + sizeMb + ')';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function handleScreenFiles(input) {
+        var files = input.files;
+        for (var i = 0; i < files.length; i++) {
+            (function(file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var img = new Image();
+                    img.onload = function() {
+                        var canvas = document.createElement('canvas');
+                        var maxW = 800;
+                        var scale = (img.width > maxW) ? (maxW / img.width) : 1;
+                        canvas.width = img.width * scale;
+                        canvas.height = img.height * scale;
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        uploadedScreens.push(canvas.toDataURL('image/jpeg', 0.75));
+                        renderScreenPreviews();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            })(files[i]);
+        }
+    }
+
+    function renderScreenPreviews() {
+        var strip = document.getElementById('screenPreviewStrip');
+        strip.innerHTML = '';
+        for (var i = 0; i < uploadedScreens.length; i++) {
+            (function(idx) {
+                var wrap = makeEl('div', 'preview-thumb');
+                var im = makeEl('img');
+                im.src = uploadedScreens[idx];
+                var del = makeEl('button', 'preview-del', '×');
+                del.onclick = function() { uploadedScreens.splice(idx, 1); renderScreenPreviews(); };
+                wrap.appendChild(im);
+                wrap.appendChild(del);
+                strip.appendChild(wrap);
+            })(i);
+        }
+    }
+    function openAuth() {
+        isHuman = false;
+        document.getElementById('captchaMark').textContent = '';
+        document.getElementById('authModal').style.display = 'flex';
+    }
+    function verifyCaptcha() {
+        if (isHuman) return;
+        var mark = document.getElementById('captchaMark');
+        mark.textContent = '⏳';
+        setTimeout(function() { isHuman = true; mark.textContent = '✔'; }, 450);
+    }
+    function switchAuthTab(mode) {
+        document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+        document.getElementById('tabReg').classList.toggle('active', mode === 'reg');
+        document.getElementById('loginForm').style.display = (mode === 'login') ? 'flex' : 'none';
+        document.getElementById('regForm').style.display = (mode === 'reg') ? 'flex' : 'none';
+    }
+
+    function registerUser() {
+        var name = document.getElementById('regName').value.trim();
+        var email = document.getElementById('regEmail').value.trim();
+        var pass = document.getElementById('regPass').value.trim();
+        if (!name || !email || !pass) { alert('Заполните все поля!'); return; }
+        if (!/^[a-zA-Zа-яА-ЯёЁ0-9_-]{3,16}$/.test(name)) {
+            alert('В никнейме можно использовать только русские/английские буквы, цифры, _ и - (от 3 до 16 символов)!');
+            return;
+        }
+        if (reservedNicks.indexOf(name.toLowerCase()) !== -1) {
+            alert('Этот никнейм зарезервирован администрацией!');
+            return;
+        }
+        if (email.indexOf('@') === -1) { alert('Некорректная почта!'); return; }
+        if (!isHuman) { alert('Нажмите «Я не робот»!'); return; }
+        if (!document.getElementById('regAgree').checked) { alert('Подтвердите согласие с правилами!'); return; }
+
+        for (var i = 0; i < users.length; i++) {
+            if (users[i].email.toLowerCase() === email.toLowerCase()) { alert('Эта почта уже зарегистрирована!'); return; }
+            if (users[i].name.toLowerCase() === name.toLowerCase()) { alert('Этот никнейм уже занят другим игроком!'); return; }
+        }
+        var badWord = checkProfanity(name);
+        if (badWord) { logViolation(name, email, 'Регистрация (Никнейм)', name, badWord); }
+
+        var newUser = { name: name, email: email, pass: pass, role: 'user', avatar: '', verified: false, ownerNote: '', regDate: new Date().toLocaleDateString('ru-RU'), banUntil: 0, banReason: '' };
+        users.push(newUser);
+        localStorage.setItem('mc_users_v15', JSON.stringify(users));
+        currentUser = newUser;
+        localStorage.setItem('mc_user_v15', JSON.stringify(currentUser));
+        closeModal('authModal');
+        updateHeader();
+        showFeed();
+    }
+
+    function checkUserBan(userObj) {
+        if (!userObj || !userObj.banUntil) return false;
+        if (userObj.banUntil === -1 || Date.now() < userObj.banUntil) {
+            document.getElementById('banReasonDisplay').textContent = 'Причина: ' + (userObj.banReason || 'Нарушение правил');
+            if (userObj.banUntil === -1) {
+                document.getElementById('banTimeDisplay').textContent = 'Срок: Навсегда';
+            } else {
+                var diff = userObj.banUntil - Date.now();
+                var hrs = Math.floor(diff / 3600000);
+                var mins = Math.floor((diff % 3600000) / 60000);
+                document.getElementById('banTimeDisplay').textContent = 'Осталось: ' + hrs + ' ч. ' + mins + ' мин.';
+            }
+            document.getElementById('bannedModal').style.display = 'flex';
+            return true;
+        }
+        userObj.banUntil = 0;
+        userObj.banReason = '';
+        localStorage.setItem('mc_users_v15', JSON.stringify(users));
+        return false;
+    }
+
+    function loginUser() {
+        var login = document.getElementById('logEmail').value.trim().toLowerCase();
+        var pass = document.getElementById('logPass').value.trim();
+        for (var i = 0; i < users.length; i++) {
+            if ((users[i].email.toLowerCase() === login || users[i].name.toLowerCase() === login) && users[i].pass === pass) {
+                if (checkUserBan(users[i])) return;
+                currentUser = users[i];
+                localStorage.setItem('mc_user_v15', JSON.stringify(currentUser));
                 closeModal('authModal');
                 updateHeader();
                 showFeed();
@@ -543,7 +766,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         }
         alert('Неверные данные!');
     }
-
+    function isTrustedUrl(url) {
         if (!url || url === '#') return true;
         var low = url.toLowerCase();
         for (var e = 0; e < dangerExt.length; e++) {
@@ -572,7 +795,8 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var authorEmail = currentUser ? currentUser.email : 'admin@mcbase';
 
         if (!title) { alert("Введите название!"); return; }
-        if (!uploadedModData && !backupUrl) { alert("Выберите файл мода с ПК/телефона или вставьте ссылку!"); return; }
+        if (modSourceMode === 'file' && !uploadedModData) { alert("Выберите файл мода с ПК/телефона или переключитесь на «🔗 Указать ссылку»!"); return; }
+        if (modSourceMode === 'link' && !backupUrl) { alert("Вставьте ссылку на файл мода!"); return; }
 
         var bad = checkProfanity(title) || checkProfanity(desc) || checkProfanity(install);
         if (bad) {
@@ -591,9 +815,9 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var files = new Array();
         var needsReview = false;
 
-        if (uploadedModData) {
+        if (modSourceMode === 'file' && uploadedModData) {
             files.push({ ver: version, loader: loader, size: uploadedModData.size, url: uploadedModData.dataUrl, fileName: uploadedModData.name, isLocalFile: true, date: today });
-        } else if (backupUrl) {
+        } else {
             var trust = isTrustedUrl(backupUrl);
             if (trust === 'danger') {
                 logViolation(authorName, authorEmail, 'Опасный файл (.exe)', backupUrl, '.exe');
@@ -611,7 +835,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             screens: screens, files: files, downloads: 0, likes: 0, likedBy: new Array(),
             comments: new Array(), status: isApproved ? 'approved' : 'pending'
         });
-        localStorage.setItem('mc_mods_v14', JSON.stringify(mods));
+        localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
 
         document.getElementById('mTitle').value = '';
         document.getElementById('mDesc').value = '';
@@ -692,8 +916,8 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                         canvas.height = 200;
                         canvas.getContext('2d').drawImage(img, 0, 0, 200, 200);
                         targetUser.avatar = canvas.toDataURL('image/jpeg', 0.8);
-                        localStorage.setItem('mc_users_v14', JSON.stringify(users));
-                        localStorage.setItem('mc_user_v14', JSON.stringify(targetUser));
+                        localStorage.setItem('mc_users_v15', JSON.stringify(users));
+                        localStorage.setItem('mc_user_v15', JSON.stringify(targetUser));
                         currentUser = targetUser;
                         updateHeader();
                         openProfile(targetUser.name);
@@ -705,7 +929,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             avaBox.appendChild(fileInp);
             card.appendChild(avaBox);
         }
-
         if (targetUser.ownerNote) {
             var noteBox = makeEl('div', 'owner-note-box');
             noteBox.appendChild(makeEl('div', '', '👑 Отзыв от Владельца портала:'));
@@ -723,7 +946,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             var verBtn = makeEl('button', 'btn-add', targetUser.verified ? 'Снять галочку ☑️' : 'Выдать галочку ☑️');
             verBtn.onclick = function() {
                 targetUser.verified = !targetUser.verified;
-                localStorage.setItem('mc_users_v14', JSON.stringify(users));
+                localStorage.setItem('mc_users_v15', JSON.stringify(users));
                 openProfile(targetUser.name);
             };
             admBox.appendChild(verBtn);
@@ -735,7 +958,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             var praiseBtn = makeEl('button', 'btn-save', 'Закрепить отзыв Владельца');
             praiseBtn.onclick = function() {
                 targetUser.ownerNote = praiseInp.value.trim();
-                localStorage.setItem('mc_users_v14', JSON.stringify(users));
+                localStorage.setItem('mc_users_v15', JSON.stringify(users));
                 openProfile(targetUser.name);
             };
             admBox.appendChild(praiseInp);
@@ -747,7 +970,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                 unban.onclick = function() {
                     targetUser.banUntil = 0;
                     targetUser.banReason = '';
-                    localStorage.setItem('mc_users_v14', JSON.stringify(users));
+                    localStorage.setItem('mc_users_v15', JSON.stringify(users));
                     openProfile(targetUser.name);
                 };
                 admBox.appendChild(unban);
@@ -778,7 +1001,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                     if (ms <= 0) { alert('Укажите срок!'); return; }
                     targetUser.banUntil = Date.now() + ms;
                     targetUser.banReason = bReason.value.trim() || 'Нарушение правил';
-                    localStorage.setItem('mc_users_v14', JSON.stringify(users));
+                    localStorage.setItem('mc_users_v15', JSON.stringify(users));
                     openProfile(targetUser.name);
                 };
                 var pBtn = makeEl('button', 'btn-del', 'Навсегда');
@@ -786,7 +1009,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                 pBtn.onclick = function() {
                     targetUser.banUntil = -1;
                     targetUser.banReason = bReason.value.trim() || 'Перманентный бан';
-                    localStorage.setItem('mc_users_v14', JSON.stringify(users));
+                    localStorage.setItem('mc_users_v15', JSON.stringify(users));
                     openProfile(targetUser.name);
                 };
                 bRow.appendChild(bBtn);
@@ -813,6 +1036,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         card.appendChild(secUserMods);
         box.appendChild(card);
     }
+
     function searchPlayerProfile() {
         var nick = document.getElementById('quickNickSearch').value.trim();
         if (nick) openProfile(nick);
@@ -821,7 +1045,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var nick = document.getElementById('admSearchNick').value.trim();
         if (nick) { closeModal('adminModal'); openProfile(nick); }
     }
-
     function openDonate() {
         document.getElementById('donateDescText').textContent = settings.donateText;
         var btn = document.getElementById('donateLinkBtn');
@@ -844,7 +1067,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             return;
         }
         siteReviews.unshift({ author: author, text: txt, date: new Date().toLocaleDateString('ru-RU') });
-        localStorage.setItem('mc_rev_v14', JSON.stringify(siteReviews));
+        localStorage.setItem('mc_rev_v15', JSON.stringify(siteReviews));
         document.getElementById('revText').value = '';
         closeModal('reviewModal');
         renderReviews();
@@ -868,7 +1091,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             box.appendChild(item);
         }
     }
-
     function openQuestionModal() {
         document.getElementById('qAuthor').value = currentUser ? currentUser.name : '';
         document.getElementById('questionModal').style.display = 'flex';
@@ -884,7 +1106,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             return;
         }
         siteQuestions.unshift({ id: Date.now(), author: author, text: txt, answer: '', date: new Date().toLocaleDateString('ru-RU') });
-        localStorage.setItem('mc_q_v14', JSON.stringify(siteQuestions));
+        localStorage.setItem('mc_q_v15', JSON.stringify(siteQuestions));
         document.getElementById('qText').value = '';
         closeModal('questionModal');
         renderQuestions();
@@ -922,7 +1144,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                         var reply = prompt('Ответ от имени Владельца:');
                         if (reply && reply.trim()) {
                             qObj.answer = reply.trim();
-                            localStorage.setItem('mc_q_v14', JSON.stringify(siteQuestions));
+                            localStorage.setItem('mc_q_v15', JSON.stringify(siteQuestions));
                             renderQuestions();
                         }
                     };
@@ -932,7 +1154,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             })(siteQuestions[i]);
         }
     }
-
     function openReport(defaultTopic) {
         document.getElementById('repSender').value = currentUser ? currentUser.name : '';
         if (defaultTopic) document.getElementById('repTopic').value = defaultTopic;
@@ -944,10 +1165,156 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var txt = document.getElementById('repText').value.trim();
         if (!txt) { alert('Опишите проблему!'); return; }
         reports.unshift({ sender: sender, topic: topic, text: txt, date: new Date().toLocaleString('ru-RU') });
-        localStorage.setItem('mc_rep_v14', JSON.stringify(reports));
+        localStorage.setItem('mc_rep_v15', JSON.stringify(reports));
         document.getElementById('repText').value = '';
         closeModal('reportModal');
         alert('Обращение отправлено!');
+    }
+    function renderAdSlot() {
+        var box = document.getElementById('adSlotBox');
+        box.innerHTML = '';
+        var wrap = makeEl('div', 'ad-card');
+        var badge = makeEl('div', '', '📢 РЕКЛАМА');
+        badge.style.fontSize = '10px';
+        badge.style.color = '#636e72';
+        badge.style.fontWeight = '700';
+        wrap.appendChild(badge);
+        if (settings.adImg) {
+            var img = makeEl('img', 'ad-img');
+            img.src = settings.adImg;
+            if (settings.adUrl) img.onclick = function() { window.open(settings.adUrl, '_blank'); };
+            wrap.appendChild(img);
+        }
+        var title = makeEl('div', '', settings.adTitle || 'Место для вашей рекламы');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '14px';
+        wrap.appendChild(title);
+        if (settings.adDesc) {
+            var desc = makeEl('p', '', settings.adDesc);
+            desc.style.fontSize = '12px';
+            desc.style.color = '#8b949e';
+            wrap.appendChild(desc);
+        }
+        if (settings.adUrl) {
+            var btn = makeEl('a', 'ad-btn', 'Подробнее →');
+            btn.href = settings.adUrl;
+            btn.target = '_blank';
+            wrap.appendChild(btn);
+        } else {
+            var orderBtn = makeEl('button', 'ad-btn', 'Заказать рекламу');
+            orderBtn.style.border = 'none';
+            orderBtn.style.cursor = 'pointer';
+            orderBtn.style.background = '#283142';
+            orderBtn.onclick = function() { document.getElementById('adOrderModal').style.display = 'flex'; };
+            wrap.appendChild(orderBtn);
+        }
+        box.appendChild(wrap);
+    }
+    function submitAdOrder() {
+        var contact = document.getElementById('adOrdContact').value.trim();
+        var link = document.getElementById('adOrdLink').value.trim();
+        var txt = document.getElementById('adOrdText').value.trim();
+        if (!contact || !link) { alert('Укажите контакты и ссылку!'); return; }
+        reports.unshift({ sender: contact, topic: '📢 Заявка на рекламу', text: 'Ссылка: ' + link + ' | ' + txt, date: new Date().toLocaleString('ru-RU') });
+        localStorage.setItem('mc_rep_v15', JSON.stringify(reports));
+        document.getElementById('adOrdContact').value = '';
+        document.getElementById('adOrdLink').value = '';
+        document.getElementById('adOrdText').value = '';
+        closeModal('adOrderModal');
+        alert('Заявка на рекламу отправлена владельцу!');
+    }
+    function openAdminPanel() {
+        var pending = mods.filter(function(m) { return m.status === 'pending'; });
+        document.getElementById('modQueueCount').textContent = pending.length;
+        document.getElementById('matCount').textContent = matLogs.length;
+        document.getElementById('repCount').textContent = reports.length;
+        document.getElementById('setAdTitle').value = settings.adTitle || '';
+        document.getElementById('setAdImg').value = settings.adImg || '';
+        document.getElementById('setAdDesc').value = settings.adDesc || '';
+        document.getElementById('setAdUrl').value = settings.adUrl || '';
+        document.getElementById('setDonateText').value = settings.donateText;
+        document.getElementById('setDonateUrl').value = settings.donateUrl;
+        document.getElementById('setTrustedDomains').value = settings.trustedDomains;
+        document.getElementById('setBadWords').value = settings.extraBadWords;
+        switchAdminTab('mod');
+        document.getElementById('adminModal').style.display = 'flex';
+    }
+    function switchAdminTab(tab) {
+        document.getElementById('admTabMod').classList.toggle('active', tab === 'mod');
+        document.getElementById('admTabUsers').classList.toggle('active', tab === 'users');
+        document.getElementById('admTabMat').classList.toggle('active', tab === 'mat');
+        document.getElementById('admTabRep').classList.toggle('active', tab === 'rep');
+        document.getElementById('admTabSet').classList.toggle('active', tab === 'set');
+        document.getElementById('admModBox').style.display = (tab === 'mod') ? 'block' : 'none';
+        document.getElementById('admUsersBox').style.display = (tab === 'users') ? 'flex' : 'none';
+        document.getElementById('admMatBox').style.display = (tab === 'mat') ? 'block' : 'none';
+        document.getElementById('admRepBox').style.display = (tab === 'rep') ? 'block' : 'none';
+        document.getElementById('admSetBox').style.display = (tab === 'set') ? 'flex' : 'none';
+        if (tab === 'mod') renderModQueue();
+        if (tab === 'mat') renderMatLogs();
+        if (tab === 'rep') renderReportsList();
+    }
+    function renderModQueue() {
+        var box = document.getElementById('admModBox');
+        box.innerHTML = '';
+        var pending = mods.filter(function(m) { return m.status === 'pending'; });
+        if (pending.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Очередь проверки пуста.')); return; }
+        for (var i = 0; i < pending.length; i++) {
+            (function(m) {
+                var c = makeEl('div', 'log-card');
+                c.appendChild(makeEl('div', '', '[' + m.game + '] ' + m.title + ' — Автор: ' + m.author));
+                for (var f = 0; f < m.files.length; f++) { c.appendChild(makeEl('div', '', 'Ссылка: ' + m.files[f].url)); }
+                var row = makeEl('div');
+                row.style.display = 'flex'; row.style.gap = '6px'; row.style.marginTop = '6px';
+                var okBtn = makeEl('button', 'btn-add', '✅ Одобрить');
+                okBtn.onclick = function() { m.status = 'approved'; localStorage.setItem('mc_mods_v15', JSON.stringify(mods)); openAdminPanel(); renderMods(); };
+                var noBtn = makeEl('button', 'btn-del', '🗑 Отклонить');
+                noBtn.onclick = function() { var idx = mods.indexOf(m); if (idx !== -1) mods.splice(idx, 1); localStorage.setItem('mc_mods_v15', JSON.stringify(mods)); openAdminPanel(); renderMods(); };
+                row.appendChild(okBtn); row.appendChild(noBtn); c.appendChild(row); box.appendChild(c);
+            })(pending[i]);
+        }
+    }
+    function renderMatLogs() {
+        var box = document.getElementById('admMatBox');
+        box.innerHTML = '';
+        if (matLogs.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Нарушений нет.')); return; }
+        for (var i = 0; i < matLogs.length; i++) {
+            (function(log) {
+                var c = makeEl('div', 'log-card');
+                c.appendChild(makeEl('div', '', '🚨 ' + log.date + ' • ' + log.place));
+                c.appendChild(makeEl('div', '', 'Игрок: ' + log.nick + ' | Почта: ' + log.email));
+                c.appendChild(makeEl('div', '', 'Текст: «' + log.text + '»'));
+                var goBtn = makeEl('button', 'btn-del', 'Профиль / Бан');
+                goBtn.style.marginTop = '6px';
+                goBtn.onclick = function() { closeModal('adminModal'); openProfile(log.nick); };
+                c.appendChild(goBtn); box.appendChild(c);
+            })(matLogs[i]);
+        }
+    }
+    function renderReportsList() {
+        var box = document.getElementById('admRepBox');
+        box.innerHTML = '';
+        if (reports.length === 0) { box.appendChild(makeEl('div', 'log-card', 'Заявок и жалоб нет.')); return; }
+        for (var i = 0; i < reports.length; i++) {
+            var r = reports[i];
+            var c = makeEl('div', 'log-card');
+            c.appendChild(makeEl('div', '', '📩 ' + r.date + ' • ' + r.topic + ' (От: ' + r.sender + ')'));
+            c.appendChild(makeEl('div', '', r.text));
+            box.appendChild(c);
+        }
+    }
+    function saveAdminSettings() {
+        settings.adTitle = document.getElementById('setAdTitle').value.trim();
+        settings.adImg = document.getElementById('setAdImg').value.trim();
+        settings.adDesc = document.getElementById('setAdDesc').value.trim();
+        settings.adUrl = document.getElementById('setAdUrl').value.trim();
+        settings.donateText = document.getElementById('setDonateText').value.trim();
+        settings.donateUrl = document.getElementById('setDonateUrl').value.trim();
+        settings.trustedDomains = document.getElementById('setTrustedDomains').value.trim();
+        settings.extraBadWords = document.getElementById('setBadWords').value.trim();
+        localStorage.setItem('mc_set_v15', JSON.stringify(settings));
+        renderAdSlot();
+        alert('Настройки и реклама сохранены!');
     }
     function setGame(g, btn) {
         currentGame = g;
@@ -971,7 +1338,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         document.getElementById('modsGrid').style.display = 'flex';
         document.getElementById('filterBar').style.display = 'flex';
     }
-
     function toggleLike(modId) {
         var mod = null;
         for (var i = 0; i < mods.length; i++) { if (mods[i].id === modId) { mod = mods[i]; break; } }
@@ -981,14 +1347,14 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var pos = mod.likedBy.indexOf(who);
         if (pos === -1) { mod.likedBy.push(who); mod.likes = (mod.likes || 0) + 1; }
         else { mod.likedBy.splice(pos, 1); mod.likes = Math.max(0, (mod.likes || 1) - 1); }
-        localStorage.setItem('mc_mods_v14', JSON.stringify(mods));
+        localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
         renderMods();
     }
     function countDownload(modId) {
         for (var i = 0; i < mods.length; i++) {
             if (mods[i].id === modId) {
                 mods[i].downloads = (mods[i].downloads || 0) + 1;
-                localStorage.setItem('mc_mods_v14', JSON.stringify(mods));
+                localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
                 break;
             }
         }
@@ -1024,7 +1390,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             }
         }, 1000);
     }
-
     function openDetail(modId) {
         var index = -1;
         for (var i = 0; i < mods.length; i++) { if (mods[i].id === modId) { index = i; break; } }
@@ -1053,7 +1418,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             delBtn.onclick = function() {
                 if (confirm('Удалить этот мод с сайта?')) {
                     mods.splice(index, 1);
-                    localStorage.setItem('mc_mods_v14', JSON.stringify(mods));
+                    localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
                     showFeed();
                     renderMods();
                 }
@@ -1096,7 +1461,6 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
             secScreens.appendChild(makeEl('p', '', 'Скриншоты не добавлены.'));
         }
         card.appendChild(secScreens);
-
         var secInst = makeEl('div', 'detail-section');
         secInst.appendChild(makeEl('h3', '', 'Как установить ' + mod.title));
         var defInst = (mod.game === 'Minecraft Bedrock')
@@ -1143,6 +1507,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         }
         secVer.appendChild(table);
         card.appendChild(secVer);
+
         var secCom = makeEl('div', 'detail-section');
         secCom.appendChild(makeEl('h3', '', 'Комментарии (' + mod.comments.length + ')'));
         for (var c = 0; c < mod.comments.length; c++) {
@@ -1175,7 +1540,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                     return;
                 }
                 mod.comments.push({ author: senderName, text: txt });
-                localStorage.setItem('mc_mods_v14', JSON.stringify(mods));
+                localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
                 openDetail(modId);
             };
             form.appendChild(input);
