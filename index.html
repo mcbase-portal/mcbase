@@ -19,6 +19,7 @@ header { background: #191f2c; padding: 14px 5%; display: flex; flex-wrap: wrap; 
 .user-badge { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #00b894; font-weight: 700; padding: 5px 10px; background: #10141d; border-radius: 6px; border: 1px solid #283142; cursor: pointer; }
 .mini-ava { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #283142; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
 .verified-mark { color: #00cec9; font-weight: 900; margin-left: 3px; }
+    .mod-badge { background: rgba(0, 184, 148, 0.18); border: 1px solid #00b894; color: #00b894; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 4px; margin-left: 5px; }
 .games-bar { background: #151a24; padding: 10px 5%; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #283142; }
 .game-chip { padding: 7px 14px; border-radius: 6px; background: #191f2c; border: 1px solid #283142; color: #b2bec3; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .game-chip.active, .game-chip:hover { background: #00b894; color: #0f1419; border-color: #00b894; }
@@ -171,8 +172,10 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
     </div>
 </div>
 <div class="modal" id="addModal">
+    <div class="modal" id="addModal">
     <div class="modal-content">
-        <h3>Добавить материал</h3>
+        <h3 id="addModalTitle">Добавить материал</h3>
+        <input type="hidden" id="editModId" value="">
         <select id="mGame" onchange="updateAddModalOptions()">
             <option value="Minecraft Java">Игра: Minecraft Java</option>
             <option value="Minecraft Bedrock">Игра: Minecraft Bedrock</option>
@@ -187,23 +190,23 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         <select id="mTopic"></select>
         <textarea id="mDesc" rows="2" placeholder="Описание мода..."></textarea>
         <textarea id="mInstall" rows="2" placeholder="Инструкция по установке..."></textarea>
-        <div class="auth-tabs" style="margin-top:4px;">
-            <button type="button" class="auth-tab active" id="tabUploadFile" onclick="switchModSource('file')">📦 Загрузить файл</button>
-            <button type="button" class="auth-tab" id="tabUploadLink" onclick="switchModSource('link')">🔗 Указать ссылку</button>
+        <div style="background:#10141d; border:1px solid #283142; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+            <label style="font-size:12px; color:#f1c40f; font-weight:700;">🖼️ Главная обложка мода (будет видна в ленте):</label>
+            <input type="file" id="mCoverFile" accept="image/*" onchange="handleCoverUpload(this)">
+            <input type="text" id="mCoverUrl" placeholder="Или вставьте ссылку на картинку обложки" oninput="renderCoverPreview()">
+            <div id="coverPreviewBox"></div>
         </div>
-        <div id="modSourceFileBox" style="display:flex; flex-direction:column; gap:6px;">
-            <input type="file" id="mModFile" onchange="handleModFileUpload(this)">
-            <div id="modFileStatus" style="font-size:12px; color:#8b949e;"></div>
+        <div style="background:#10141d; border:1px solid #283142; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:12px; color:#00b894; font-weight:700;">📦 Файлы и версии мода (можно добавить несколько):</div>
+            <div id="modFilesListBox" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <button type="button" class="btn-auth" style="font-size:12px;" onclick="addModFileRow()">+ Добавить ещё версию / файл</button>
         </div>
-        <div id="modSourceLinkBox" style="display:none; flex-direction:column; gap:6px;">
-            <input type="text" id="mFileUrl" placeholder="Вставьте прямую ссылку на файл (Modrinth, Яндекс.Диск и др.)">
-        </div>
-        <label style="font-size:12px; color:#8b949e;">📷 Выбрать скриншоты с ПК / из галереи:</label>
+        <label style="font-size:12px; color:#8b949e;">📷 Дополнительные скриншоты (внутрь описания):</label>
         <input type="file" id="mFileScreens" accept="image/*" multiple onchange="handleScreenFiles(this)">
         <div class="preview-strip" id="screenPreviewStrip"></div>
         <input type="text" id="mScreens" placeholder="Или ссылки на скриншоты через запятую">
         <div class="modal-btns">
-            <button class="btn-save" onclick="addMod()">Опубликовать</button>
+            <button class="btn-save" id="btnSaveMod" onclick="addMod()">Опубликовать</button>
             <button class="btn-close" onclick="closeModal('addModal')">Отмена</button>
         </div>
     </div>
@@ -386,25 +389,29 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
     var modSourceMode = 'file';
 
     var gameConfigs = {
+            var uploadedCoverData = '';
+    var pendingModFiles = [];
+
+    var gameConfigs = {
         'all': {
             versions: ['1.21.1', '1.20.1', '1.16.5', 'Bedrock 1.21+', 'Bedrock 1.20', 'Универсальная'],
             loaders: ['Forge', 'NeoForge', 'Fabric', 'Addon (.mcaddon)', 'Pack (.mcpack)', 'Архив / Скрипт'],
-            topics: ['Машины', 'Декор', 'Броня', 'Оружие', 'Хардкор', 'Карты', 'Шейдеры', 'Мобы', 'Механизмы']
+            topics: ['Машины', 'Военная техника', 'Декор', 'Броня', 'Оружие', 'Хардкор', 'Карты', 'Шейдеры', 'Мобы', 'Механизмы']
         },
         'Minecraft Java': {
             versions: ['1.21.1', '1.20.1', '1.18.2', '1.16.5', '1.12.2'],
             loaders: ['Forge', 'NeoForge', 'Fabric', 'Quilt', 'Архив (.zip)'],
-            topics: ['Машины', 'Декор', 'Броня', 'Оружие', 'Хардкор', 'Карты', 'Шейдеры', 'Мобы', 'Механизмы']
+            topics: ['Машины', 'Военная техника', 'Декор', 'Броня', 'Оружие', 'Хардкор', 'Карты', 'Шейдеры', 'Мобы', 'Механизмы']
         },
         'Minecraft Bedrock': {
             versions: ['Bedrock 1.21+', 'Bedrock 1.20', 'Bedrock 1.19'],
             loaders: ['Addon (.mcaddon)', 'Pack (.mcpack)', 'World (.mcworld)', 'Архив (.zip)'],
-            topics: ['Аддоны', 'Текстуры', 'Карты', 'Шейдеры', 'Скины', 'Мобы', 'Оружие', 'Машины']
+            topics: ['Аддоны', 'Машины', 'Военная техника', 'Текстуры', 'Карты', 'Шейдеры', 'Скины', 'Мобы', 'Оружие']
         },
         'GTA San Andreas': {
             versions: ['Оригинал / SAMP', 'Definitive Edition'],
             loaders: ['CLEO скрипт', 'ASI / MoonLoader', 'Замена моделей', 'Архив (.zip/.rar)'],
-            topics: ['Машины и Транспорт', 'Оружие', 'Скины и Персонажи', 'Графика и ENB', 'Скрипты и Геймплей', 'Карты и Локации']
+            topics: ['Машины', 'Военная техника', 'Оружие', 'Скины и Персонажи', 'Графика и ENB', 'Скрипты и Геймплей', 'Карты и Локации']
         },
         'Cyberpunk 2077': {
             versions: ['Патч 2.1+', 'Патч 2.0', 'Любая версия'],
@@ -414,7 +421,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         'S.T.A.L.K.E.R. 2': {
             versions: ['Актуальный патч', 'Любая версия'],
             loaders: ['Pak-мод (.pak)', 'Архив (.zip/.rar)'],
-            topics: ['Оружие и Броня', 'Графика и Оптимизация', 'Геймплей и Баланс', 'Мутанты и НПС', 'Звук и Атмосфера']
+            topics: ['Оружие и Броня', 'Военная техника', 'Графика и Оптимизация', 'Геймплей и Баланс', 'Мутанты и НПС', 'Звук и Атмосфера']
         },
         'Другие игры': {
             versions: ['ПК (Windows)', 'Android / iOS', 'Универсальная'],
@@ -587,54 +594,179 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         for (var k = 0; k < cfg.topics.length; k++) { tSel.appendChild(makeEl('option', '', cfg.topics[k])).value = cfg.topics[k]; }
     }
     function switchModSource(mode) {
-        modSourceMode = mode;
-        document.getElementById('tabUploadFile').classList.toggle('active', mode === 'file');
-        document.getElementById('tabUploadLink').classList.toggle('active', mode === 'link');
-        document.getElementById('modSourceFileBox').style.display = (mode === 'file') ? 'flex' : 'none';
-        document.getElementById('modSourceLinkBox').style.display = (mode === 'link') ? 'flex' : 'none';
+       function renderCoverPreview() {
+        var box = document.getElementById('coverPreviewBox');
+        box.innerHTML = '';
+        var src = uploadedCoverData || document.getElementById('mCoverUrl').value.trim();
+        if (src) {
+            var img = makeEl('img');
+            img.src = src;
+            img.style.cssText = 'width:100%; max-height:130px; object-fit:cover; border-radius:6px; margin-top:4px;';
+            box.appendChild(img);
+        }
     }
 
-    function openAddModal() {
+    function handleCoverUpload(input) {
+        var file = input.files[0];
+        if (!file) { uploadedCoverData = ''; renderCoverPreview(); return; }
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var img = new Image();
+            img.onload = function() {
+                var canvas = document.createElement('canvas');
+                var maxW = 900;
+                var scale = (img.width > maxW) ? (maxW / img.width) : 1;
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                uploadedCoverData = canvas.toDataURL('image/jpeg', 0.8);
+                renderCoverPreview();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function addModFileRow(prefillObj) {
+        var box = document.getElementById('modFilesListBox');
+        var rowId = 'mrow_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        var card = makeEl('div');
+        card.id = rowId;
+        card.style.cssText = 'background:#191f2c; border:1px solid #3a465e; border-radius:6px; padding:8px; display:flex; flex-direction:column; gap:6px;';
+
+        var top = makeEl('div');
+        top.style.cssText = 'display:flex; gap:6px; align-items:center;';
+
+        var vInp = makeEl('input');
+        vInp.type = 'text';
+        vInp.placeholder = 'Версия (1.20.1)';
+        vInp.value = (prefillObj && prefillObj.ver) ? prefillObj.ver : (document.getElementById('mVersion').value || '');
+        vInp.style.cssText = 'flex:1; padding:6px; font-size:12px;';
+
+        var lInp = makeEl('input');
+        lInp.type = 'text';
+        lInp.placeholder = 'Ядро (Forge)';
+        lInp.value = (prefillObj && prefillObj.loader) ? prefillObj.loader : (document.getElementById('mLoader').value || '');
+        lInp.style.cssText = 'flex:1; padding:6px; font-size:12px;';
+
+        var del = makeEl('button', 'btn-del', '×');
+        del.type = 'button';
+        del.onclick = function() {
+            box.removeChild(card);
+            pendingModFiles = pendingModFiles.filter(function(item) { return item.rowId !== rowId; });
+        };
+
+        top.appendChild(vInp);
+        top.appendChild(lInp);
+        top.appendChild(del);
+        card.appendChild(top);
+
+        var fileInp = makeEl('input');
+        fileInp.type = 'file';
+        fileInp.style.fontSize = '12px';
+
+        var urlInp = makeEl('input');
+        urlInp.type = 'text';
+        urlInp.placeholder = 'Или вставьте ссылку (если файл > 4.5 МБ)...';
+        urlInp.style.cssText = 'padding:6px; font-size:12px;';
+
+        var st = makeEl('div');
+        st.style.cssText = 'font-size:11px; color:#8b949e;';
+
+        if (prefillObj) {
+            if (prefillObj.isLocalFile) {
+                pendingModFiles.push({ rowId: rowId, name: prefillObj.fileName, size: prefillObj.size, dataUrl: prefillObj.url });
+                st.style.color = '#00b894';
+                st.textContent = '✅ Прикреплён: ' + prefillObj.fileName + ' (' + prefillObj.size + ')';
+            } else {
+                urlInp.value = prefillObj.url || '';
+            }
+        }
+
+        fileInp.onchange = function() {
+            var file = fileInp.files[0];
+            pendingModFiles = pendingModFiles.filter(function(item) { return item.rowId !== rowId; });
+            if (!file) { st.textContent = ''; return; }
+            var lowName = file.name.toLowerCase();
+            for (var e = 0; e < dangerExt.length; e++) {
+                if (lowName.endsWith(dangerExt[e])) {
+                    alert('🛡️ Антивирус MCBASE: запрещённый формат файла!');
+                    fileInp.value = '';
+                    return;
+                }
+            }
+            var sizeMb = (file.size / (1024 * 1024)).toFixed(2) + ' МБ';
+            if (file.size > 4.5 * 1024 * 1024) {
+                st.style.color = '#fab1a0';
+                st.textContent = '⚠️ Файл ' + sizeMb + ' больше 4.5 МБ — вставьте ссылку ниже.';
+                return;
+            }
+            st.style.color = '#00b894';
+            st.textContent = '⏳ Чтение...';
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                pendingModFiles.push({ rowId: rowId, name: file.name, size: sizeMb, dataUrl: ev.target.result });
+                st.textContent = '✅ Готов: ' + file.name + ' (' + sizeMb + ')';
+            };
+            reader.readAsDataURL(file);
+        };
+
+        card.appendChild(fileInp);
+        card.appendChild(urlInp);
+        card.appendChild(st);
+        box.appendChild(card);
+    }
+            function openAddModal() {
         if (!currentUser && !isAdminActive) { openAuth(); return; }
-        uploadedScreens = new Array();
-        uploadedModData = null;
+        document.getElementById('editModId').value = '';
+        document.getElementById('addModalTitle').textContent = 'Добавить материал';
+        document.getElementById('btnSaveMod').textContent = 'Опубликовать';
+        document.getElementById('mTitle').value = '';
+        document.getElementById('mDesc').value = '';
+        document.getElementById('mInstall').value = '';
+        document.getElementById('mScreens').value = '';
+        document.getElementById('mCoverUrl').value = '';
+        document.getElementById('mCoverFile').value = '';
+        uploadedCoverData = '';
+        uploadedScreens = [];
+        pendingModFiles = [];
+        document.getElementById('coverPreviewBox').innerHTML = '';
         document.getElementById('screenPreviewStrip').innerHTML = '';
-        document.getElementById('modFileStatus').textContent = '';
-        document.getElementById('mModFile').value = '';
-        document.getElementById('mFileUrl').value = '';
-        switchModSource('file');
+        document.getElementById('modFilesListBox').innerHTML = '';
         updateAddModalOptions();
+        addModFileRow();
         document.getElementById('addModal').style.display = 'flex';
     }
 
-    function handleModFileUpload(input) {
-        var file = input.files[0];
-        var st = document.getElementById('modFileStatus');
-        if (!file) { uploadedModData = null; st.textContent = ''; return; }
-        var lowName = file.name.toLowerCase();
-        for (var e = 0; e < dangerExt.length; e++) {
-            if (lowName.endsWith(dangerExt[e])) {
-                alert('🛡️ Антивирус MCBASE: запрещённый опасный формат файла (' + dangerExt[e] + ')!');
-                input.value = '';
-                uploadedModData = null;
-                return;
-            }
+    function openEditMod(modId) {
+        var mod = mods.filter(function(m) { return m.id === modId; })[0];
+        if (!mod) return;
+        document.getElementById('editModId').value = mod.id;
+        document.getElementById('addModalTitle').textContent = '✏️ Редактировать материал';
+        document.getElementById('btnSaveMod').textContent = 'Сохранить изменения';
+        document.getElementById('mGame').value = mod.game;
+        updateAddModalOptions();
+        document.getElementById('mTitle').value = mod.title;
+        document.getElementById('mVersion').value = mod.version;
+        document.getElementById('mLoader').value = mod.loader;
+        document.getElementById('mTopic').value = mod.topic;
+        document.getElementById('mDesc').value = mod.desc || '';
+        document.getElementById('mInstall').value = mod.install || '';
+        document.getElementById('mScreens').value = '';
+        document.getElementById('mCoverFile').value = '';
+        document.getElementById('mCoverUrl').value = (mod.cover && mod.cover.indexOf('data:image') !== 0) ? mod.cover : '';
+        uploadedCoverData = (mod.cover && mod.cover.indexOf('data:image') === 0) ? mod.cover : '';
+        renderCoverPreview();
+        uploadedScreens = (mod.screens || []).slice();
+        renderScreenPreviews();
+        pendingModFiles = [];
+        document.getElementById('modFilesListBox').innerHTML = '';
+        if (mod.files && mod.files.length > 0) {
+            for (var i = 0; i < mod.files.length; i++) { addModFileRow(mod.files[i]); }
+        } else {
+            addModFileRow();
         }
-        var sizeMb = (file.size / (1024 * 1024)).toFixed(2) + ' МБ';
-        if (file.size > 4.5 * 1024 * 1024) {
-            st.style.color = '#fab1a0';
-            st.textContent = '⚠️ Файл ' + file.name + ' (' + sizeMb + ') слишком большой для прямой загрузки. Переключитесь на «🔗 Указать ссылку».';
-            uploadedModData = null;
-            return;
-        }
-        st.style.color = '#00b894';
-        st.textContent = '⏳ Чтение файла ' + file.name + ' (' + sizeMb + ')...';
-        var reader = new FileReader();
-        reader.onload = function(ev) {
-            uploadedModData = { name: file.name, size: sizeMb, dataUrl: ev.target.result };
-            st.textContent = '✅ Файл готов: ' + file.name + ' (' + sizeMb + ')';
-        };
-        reader.readAsDataURL(file);
+        document.getElementById('addModal').style.display = 'flex';
     }
 
     function handleScreenFiles(input) {
@@ -782,6 +914,7 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
 
     function addMod() {
         if (currentUser && !isAdminActive && checkUserBan(currentUser)) return;
+        var editId = document.getElementById('editModId').value;
         var game = document.getElementById('mGame').value;
         var title = document.getElementById('mTitle').value.trim();
         var version = document.getElementById('mVersion').value;
@@ -790,13 +923,12 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         var desc = document.getElementById('mDesc').value.trim();
         var install = document.getElementById('mInstall').value.trim();
         var screensLinks = document.getElementById('mScreens').value.trim();
-        var backupUrl = document.getElementById('mFileUrl').value.trim();
+        var coverUrlInp = document.getElementById('mCoverUrl').value.trim();
+        var coverFinal = uploadedCoverData || coverUrlInp || '';
         var authorName = currentUser ? currentUser.name : 'Владелец';
         var authorEmail = currentUser ? currentUser.email : 'admin@mcbase';
 
         if (!title) { alert("Введите название!"); return; }
-        if (modSourceMode === 'file' && !uploadedModData) { alert("Выберите файл мода с ПК/телефона или переключитесь на «🔗 Указать ссылку»!"); return; }
-        if (modSourceMode === 'link' && !backupUrl) { alert("Вставьте ссылку на файл мода!"); return; }
 
         var bad = checkProfanity(title) || checkProfanity(desc) || checkProfanity(install);
         if (bad) {
@@ -812,42 +944,71 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         }
 
         var today = new Date().toLocaleDateString('ru-RU');
-        var files = new Array();
+        var files = [];
         var needsReview = false;
+        var cards = document.getElementById('modFilesListBox').children;
 
-        if (modSourceMode === 'file' && uploadedModData) {
-            files.push({ ver: version, loader: loader, size: uploadedModData.size, url: uploadedModData.dataUrl, fileName: uploadedModData.name, isLocalFile: true, date: today });
-        } else {
-            var trust = isTrustedUrl(backupUrl);
-            if (trust === 'danger') {
-                logViolation(authorName, authorEmail, 'Опасный файл (.exe)', backupUrl, '.exe');
-                alert('🛡️ Антивирус MCBASE: запрещённый опасный формат файла!');
-                return;
+        for (var c = 0; c < cards.length; c++) {
+            var card = cards[c];
+            var inputs = card.getElementsByTagName('input');
+            var rVer = inputs[0].value.trim() || version;
+            var rLoad = inputs[1].value.trim() || loader;
+            var rUrl = inputs[3].value.trim();
+            var localObj = pendingModFiles.filter(function(f) { return f.rowId === card.id; })[0];
+
+            if (localObj) {
+                files.push({ ver: rVer, loader: rLoad, size: localObj.size, url: localObj.dataUrl, fileName: localObj.name, isLocalFile: true, date: today });
+            } else if (rUrl) {
+                var trust = isTrustedUrl(rUrl);
+                if (trust === 'danger') {
+                    logViolation(authorName, authorEmail, 'Опасный файл (.exe)', rUrl, '.exe');
+                    alert('🛡️ Антивирус MCBASE: запрещённый формат файла!');
+                    return;
+                }
+                if (!trust) needsReview = true;
+                files.push({ ver: rVer, loader: rLoad, size: 'Ссылка', url: rUrl, isLocalFile: false, date: today });
             }
-            if (!trust) needsReview = true;
-            files.push({ ver: version, loader: loader, size: 'Ссылка', url: backupUrl, isLocalFile: false, date: today });
         }
 
-        var isApproved = (isAdminActive || (currentUser && currentUser.verified) || !needsReview);
-        mods.unshift({
-            id: Date.now(), game: game, title: title, author: authorName,
-            version: version, loader: loader, topic: topic, desc: desc, install: install,
-            screens: screens, files: files, downloads: 0, likes: 0, likedBy: new Array(),
-            comments: new Array(), status: isApproved ? 'approved' : 'pending'
-        });
-        localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
+        if (files.length === 0) { alert("Добавьте хотя бы один файл или ссылку!"); return; }
 
-        document.getElementById('mTitle').value = '';
-        document.getElementById('mDesc').value = '';
-        document.getElementById('mInstall').value = '';
-        document.getElementById('mScreens').value = '';
-        document.getElementById('mFileUrl').value = '';
+        var isStaff = (isAdminActive || (currentUser && (currentUser.verified || currentUser.isMod)));
+        var isApproved = (isStaff || !needsReview);
+
+        if (editId) {
+            for (var m = 0; m < mods.length; m++) {
+                if (String(mods[m].id) === String(editId)) {
+                    mods[m].game = game;
+                    mods[m].title = title;
+                    mods[m].version = files[0].ver;
+                    mods[m].loader = files[0].loader;
+                    mods[m].topic = topic;
+                    mods[m].desc = desc;
+                    mods[m].install = install;
+                    mods[m].cover = coverFinal;
+                    mods[m].screens = screens;
+                    mods[m].files = files;
+                    mods[m].status = isApproved ? 'approved' : 'pending';
+                    break;
+                }
+            }
+        } else {
+            mods.unshift({
+                id: Date.now(), game: game, title: title, author: authorName,
+                version: files[0].ver, loader: files[0].loader, topic: topic, desc: desc, install: install,
+                cover: coverFinal, screens: screens, files: files, downloads: 0, likes: 0, likedBy: [],
+                comments: [], status: isApproved ? 'approved' : 'pending'
+            });
+        }
+
+        localStorage.setItem('mc_mods_v15', JSON.stringify(mods));
         closeModal('addModal');
 
         if (!isApproved) {
-            alert('⏳ Ссылка на сторонний ресурс отправлена на проверку безопасности. Ожидайте одобрения администратором!');
+            alert('⏳ Ссылка отправлена на проверку безопасности. Ожидайте одобрения администратором!');
         }
-        showFeed();
+        if (editId) { openDetail(Number(editId)); }
+        else { showFeed(); }
         renderMods();
     }
     function openProfile(nickName) {
@@ -1413,8 +1574,15 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
         backBtn.onclick = showFeed;
         topActions.appendChild(backBtn);
 
-        if (isAdminActive) {
-            var delBtn = makeEl('button', 'btn-del', '🗑 Удалить (Админ)');
+               var isAuthor = (currentUser && currentUser.name.toLowerCase() === mod.author.toLowerCase());
+        if (isAuthor || isAdminActive) {
+            var btnGroup = makeEl('div');
+            btnGroup.style.cssText = 'display:flex; gap:8px;';
+            var editBtn = makeEl('button', 'btn-auth', '✏️ Редактировать');
+            editBtn.onclick = function() { openEditMod(mod.id); };
+            btnGroup.appendChild(editBtn);
+
+            var delBtn = makeEl('button', 'btn-del', '🗑 Удалить');
             delBtn.onclick = function() {
                 if (confirm('Удалить этот мод с сайта?')) {
                     mods.splice(index, 1);
@@ -1423,9 +1591,10 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                     renderMods();
                 }
             };
-            topActions.appendChild(delBtn);
+            btnGroup.appendChild(delBtn);
+            topActions.appendChild(btnGroup);
         }
-        card.appendChild(topActions);
+
         card.appendChild(makeEl('h2', '', mod.title));
 
         var authorObj = users.filter(function(u) { return u.name.toLowerCase() === mod.author.toLowerCase(); })[0];
@@ -1597,10 +1766,10 @@ footer { text-align: center; padding: 18px; background: #191f2c; border-top: 1px
                     badges.appendChild(makeEl('span', 'badge b-topic', mod.topic));
                     top.appendChild(badges);
                     card.appendChild(top);
-
-                    if (mod.screens && mod.screens.length > 0) {
+                    var mainPic = mod.cover || (mod.screens && mod.screens.length > 0 ? mod.screens[0] : '');
+                    if (mainPic) {
                         var pic = makeEl('img', 'post-img');
-                        pic.src = mod.screens[0];
+                        pic.src = mainPic;
                         pic.onclick = function() { openDetail(mod.id); };
                         card.appendChild(pic);
                     } else {
